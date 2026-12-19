@@ -13,6 +13,9 @@ interface GuidePage {
   body: ReactNode
 }
 
+const pStyle: React.CSSProperties = { margin: "0 0 10px", fontSize: 14, lineHeight: 1.5, color: "#334155" }
+const ulStyle: React.CSSProperties = { margin: 0, paddingLeft: 18, fontSize: 13.5, lineHeight: 1.55, color: "#334155", display: "flex", flexDirection: "column", gap: 6 }
+
 const PAGES: GuidePage[] = [
   {
     title: "Goal of the Game",
@@ -209,6 +212,3 @@ export default function HowToPlayModal({ isOpen, onClose, onPlay }: HowToPlayMod
     </Modal>
   )
 }
-
-const pStyle: React.CSSProperties = { margin: "0 0 10px", fontSize: 14, lineHeight: 1.5, color: "#334155" }
-const ulStyle: React.CSSProperties = { margin: 0, paddingLeft: 18, fontSize: 13.5, lineHeight: 1.55, color: "#334155", display: "flex", flexDirection: "column", gap: 6 }
