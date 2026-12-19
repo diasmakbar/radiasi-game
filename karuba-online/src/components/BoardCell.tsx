@@ -5,7 +5,14 @@ const CHECKPOINT_OVERLAY: Record<ExplorerColor, string> = {
   red: "rgba(239, 68, 68, 0.30)",
   blue: "rgba(59, 130, 246, 0.30)",
   yellow: "rgba(234, 179, 8, 0.32)",
-  brown: "rgba(146, 64, 14, 0.34)",
+  brown: "rgba(120, 53, 15, 0.38)",
+}
+
+const CHECKPOINT_BADGE: Record<ExplorerColor, { bg: string; symbol: string }> = {
+  red: { bg: "#dc2626", symbol: "●" },
+  blue: { bg: "#2563eb", symbol: "▲" },
+  yellow: { bg: "#ca8a04", symbol: "★" },
+  brown: { bg: "#5c2d0c", symbol: "■" },
 }
 
 interface BoardCellProps {
@@ -104,17 +111,42 @@ export default function BoardCell(props: BoardCellProps) {
       }}
       data-cell={`${r6},${c6}`}
     >
-      {/* Semi-transparent colored checkpoint overlay (no extra icons) */}
+      {/* Semi-transparent colored checkpoint overlay with small solid top-right symbol */}
       {checkpoint && (
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: CHECKPOINT_OVERLAY[checkpoint.color],
-            zIndex: 3,
-            pointerEvents: "none",
-          }}
-        />
+        <>
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: CHECKPOINT_OVERLAY[checkpoint.color],
+              zIndex: 3,
+              pointerEvents: "none",
+            }}
+          />
+          <span
+            aria-label={`${checkpoint.color} checkpoint`}
+            style={{
+              position: "absolute",
+              top: 2,
+              right: 2,
+              zIndex: 4,
+              width: 14,
+              height: 14,
+              borderRadius: 3,
+              background: CHECKPOINT_BADGE[checkpoint.color].bg,
+              color: "#fff",
+              border: "1px solid rgba(255,255,255,0.85)",
+              fontSize: 8,
+              lineHeight: 1,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              pointerEvents: "none",
+            }}
+          >
+            {CHECKPOINT_BADGE[checkpoint.color].symbol}
+          </span>
+        </>
       )}
 
       {/* Interior temple (Advanced Mode) */}
