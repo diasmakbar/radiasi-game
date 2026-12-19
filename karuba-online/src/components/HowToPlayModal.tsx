@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import Modal from "./Modal"
 
 interface HowToPlayModalProps {
@@ -7,280 +7,208 @@ interface HowToPlayModalProps {
   onPlay?: () => void
 }
 
+interface GuidePage {
+  title: string
+  icons: string[]
+  body: ReactNode
+}
+
+const PAGES: GuidePage[] = [
+  {
+    title: "Goal of the Game",
+    icons: ["/explorers/explorers_1.svg", "/temples/win_1_top.svg"],
+    body: (
+      <>
+        <p style={pStyle}>
+          Guide all 4 of your explorers to their matching colored temples before other players do, while collecting gold and crystals along the way.
+        </p>
+        <p style={pStyle}>
+          Every player gets the same 36 path tiles in the same order—how you place, discard, and spend power-ups decides the winner.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: "Game Modes: Beginner & Advanced",
+    icons: ["/explorers/explorers_2.svg", "/temples/temples_2_top.svg"],
+    body: (
+      <ul style={ulStyle}>
+        <li>
+          <strong>Beginner Mode:</strong> Explorers and temples spawn on the board edges. Colored checkpoints on the 6×6 grid are <em>optional</em> (+2 bonus points when crossed).
+        </li>
+        <li>
+          <strong>Advanced Mode:</strong> Explorers and temples can spawn inside the 6×6 grid. Colored checkpoints are <em>mandatory</em> before entering a temple, and each temple has a hidden <strong>1–4 move</strong> entry card that flips open when you reach an adjacent tile.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    title: "Each Round: Place or Discard",
+    icons: ["/tiles/11.webp", "/trash.svg", "/discarded.svg"],
+    body: (
+      <ul style={ulStyle}>
+        <li>
+          <strong>Place Tile:</strong> Tap an empty cell to preview, then tap again and confirm to build your path.
+        </li>
+        <li>
+          <strong>Discard Tile:</strong> Tap the trash icon to discard the current tile and gain moves equal to its open exits (2 for straight/corner, 3 for T-junction, 4 for 4-way).
+        </li>
+      </ul>
+    ),
+  },
+  {
+    title: "Moving & Temple Entry",
+    icons: ["/arrows/arrow_right.svg", "/temples/temples_3_top.svg"],
+    body: (
+      <ul style={ulStyle}>
+        <li>
+          Tap an explorer with available moves, then tap a highlighted arrow or adjacent connected tile to step forward.
+        </li>
+        <li>
+          In <strong>Advanced Mode</strong>, you must cross your matching colored checkpoint first, then have at least the temple&apos;s revealed entry cost (1–4 moves) to enter—excess moves are discarded.
+        </li>
+        <li>
+          Use <strong>Undo / Redo</strong> arrows anytime before clicking Ready.
+        </li>
+      </ul>
+    ),
+  },
+  {
+    title: "Tactical Shop & Power-Ups",
+    icons: ["/tiles/7.webp", "/tiles/1.webp"],
+    body: (
+      <ul style={ulStyle}>
+        <li>
+          <strong>Rotate Tile / Reuse Discarded:</strong> Spend moves (cost escalates each use in the same match).
+        </li>
+        <li>
+          <strong>Wild Tile:</strong> Spend points to turn the current tile into any of the 11 path shapes.
+        </li>
+        <li>
+          <strong>Swap Positions:</strong> Swap 2 uncompleted explorers or temples (self, or blind-swap an opponent with cooldown).
+        </li>
+        <li>
+          <strong>Sabotage (-2 Moves):</strong> Force an opponent to push back an explorer that has moved 2+ spaces (void if none qualify).
+        </li>
+      </ul>
+    ),
+  },
+  {
+    title: "Scoring, Rewards & Vote Kick",
+    icons: ["/tiles/gold.webp", "/tiles/crystal.webp"],
+    body: (
+      <ul style={ulStyle}>
+        <li>
+          <strong>Temples:</strong> First to reach a color earns <code>players + 1</code> pts, decreasing by 1 for each later finisher.
+        </li>
+        <li>
+          <strong>Rewards:</strong> Gold = +2 pts, Crystal = +1 pt (collected once per tile, never re-farmable).
+        </li>
+        <li>
+          <strong>Vote Kick:</strong> If a player disconnects or goes AFK, remaining players can unanimously (100%) vote to remove them so the match continues.
+        </li>
+      </ul>
+    ),
+  },
+]
+
 export default function HowToPlayModal({ isOpen, onClose, onPlay }: HowToPlayModalProps) {
   const [currentPage, setCurrentPage] = useState(0)
 
-  const pages = [
-    {
-      title: "🎯 Tujuan Permainan",
-      content: `
-      Bantu penjelajah menemukan jalannya menuju <b>harta karun berwarna sama</b> sebelum pemain lain!<br><br>
-      Susun jalan dan kelola langkahmu seefisien mungkin untuk mengumpulkan <b>poin terbanyak</b>.`,
-      image: "/tutorial/goal.png"
-    },
-    {
-      title: "🧩 1. Setup Game",
-      content: `
-      Setiap pemain punya papan 6×6 berisi:
-      <ul>
-        <li>🧍‍♂️ 4 penjelajah: coklat, kuning, biru, merah (di tepi pantai)</li>
-        <li>💎 4 harta karun warna sama di sisi berlawanan</li>
-        <li>🧱 36 tile jalan (1–36) yang sama untuk semua pemain</li>
-        <li>👑 Host menekan <b>Start Game</b> untuk memulai ronde pertama, atau player menekan <b>Generate Tile</b> untuk tau tile ronde selanjutnya.</li>
-      </ul>`,
-      image: "/tutorial/setup.png"
-    },
-    {
-      title: "🎲 2. Giliran Permainan",
-      content: `
-      Setiap ronde, semua pemain akan mendapat tile dengan <b>nomor yang sama</b>.<br><br>
-      Pemain bisa memilih:
-      <ul>
-        <li>🪨 Menaruh tile di papan untuk membangun jalan</li>
-        <li>🗑️ Membuang tile (discard) untuk mendapat langkah tambahan</li>
-        <li>👣 Berjalan sesuai moves yang tersedia</li>
-      </ul>`,
-      image: "/tutorial/turn.png"
-    },
-    {
-      title: "🏗️ 3. Menaruh Tile",
-      content: `
-      Tap kotak kosong → klik lagi untuk konfirmasi “Place tile here?” → tekan <b>Yes</b> untuk menaruh tile.<br><br>
-      📌 Catatan:
-      <ul>
-        <li>Tile tidak bisa dipindahkan setelah diletakkan</li>
-        <li>Jalur antar tile harus tersambung agar explorer bisa lewat</li>
-      </ul>`,
-      image: "/tutorial/place_tile.png"
-    },
-    {
-      title: "🗑️ 4. Membuang Tile = Langkah (Moves)",
-      content: `
-      Kalau kamu <b>membuang tile</b>, explorer mendapat langkah sesuai bentuk tile:
-      <table style="width:100%; border-collapse:collapse; margin-top:8px;">
-        <thead>
-          <tr>
-            <th align="left">Jenis Tile</th>
-            <th align="center">Contoh</th>
-            <th align="right">Langkah Didapat</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr><td>Jalan Lurus</td><td align="center">➖</td><td align="right">2 moves</td></tr>
-          <tr><td>Tikungan</td><td align="center">↩️</td><td align="right">2 moves</td></tr>
-          <tr><td>Pertigaan</td><td align="center">⛓️</td><td align="right">3 moves</td></tr>
-          <tr><td>Perempatan</td><td align="center">✴️</td><td align="right">4 moves</td></tr>
-        </tbody>
-      </table>`,
-      image: "/tutorial/discard.png"
-    },
-    {
-      title: "🚶‍♀️ 5. Bergerak",
-      content: `
-      Setelah punya moves, tap tile tujuan di jalur yang terhubung, explorer akan <b>bergerak otomatis</b>.<br><br>
-      Kamu bisa:
-      <ul>
-        <li>⬅️ <b>Undo Move</b> – membatalkan langkah terakhir</li>
-        <li>🔁 <b>Redo Move</b> – mengulangi langkah yang dibatalkan</li>
-      </ul>
-      Explorer hanya bisa melewati jalan yang tersambung tanpa putus.`,
-      image: "/tutorial/move.png"
-    },
-    {
-      title: "🏆 6. Mendapatkan Poin - Harta Karun",
-      content: `
-      Setiap warna explorer punya temple warna sama.<br>
-      Siapa yang pertama kali mencapai temple akan dapat poin lebih besar.
-      <table style="width:100%; border-collapse:collapse; margin-top:8px;">
-        <thead>
-          <tr><th align="left">Urutan</th><th align="right">Poin</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>🥇 Pertama</td><td align="right">Jumlah pemain + 1</td></tr>
-          <tr><td>🥈 Kedua</td><td align="right">Jumlah pemain</td></tr>
-          <tr><td>🥉 Ketiga</td><td align="right">Jumlah pemain − 1</td></tr>
-          <tr><td>dst...</td><td align="right">Minimal 2 poin</td></tr>
-        </tbody>
-      </table>`,
-      image: "/tutorial/temple.png"
-    },
-    {
-      title: "🏆 7. Mendapatkan Poin - Reward dan Bonus",
-      content: `
-      Terdapat tile yang mempunyai reward emas atau crystal. Apabila explorer melewati tile tersebut akan mendapat bonus<br>
-      <ul>
-        <li>Tile berisi <b>Gold</b> → +2 pts</li>
-        <li>Tile berisi <b>Crystal</b> → +1 pts</li>
-      </ul>
-      <br>
-      Pemain yang dapat menyelesaikan semua warna sebelum ronde 36 akan mendapat bonus:
-      <ul>
-        <li>36 - Round finish (contoh round 30) → +6 pts, max 8 pts.</li>
-      </ul>
-      <br>
-      Pemain yang dapat menyelesaikan semua warna sebelum ronde 36 akan mendapat bonus:
-      <table style="width:100%; border-collapse:collapse; margin-top:8px;">
-        <thead>
-          <tr><th align="left">Urutan</th><th align="right">Poin</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>🥇 Pertama</td><td align="right">+2 Pts</td></tr>
-          <tr><td>🥈 Kedua</td><td align="right">+1 Pts</td></tr>
-          <tr><td>Ketiga, dst</td><td align="right">-</td></tr>
-        </tbody>
-      </table>
-      `,
-      image: "/tutorial/temple.png"
-    },
-    {
-      title: "🕹️ 8. Selesai Permainan",
-      content: `
-      Game berakhir setelah:
-      <ul>
-        <li>Semua 36 tile dimainkan</li>
-        <li>atau semua explorer mencapai temple</li>
-      </ul>
-      🎉 Pemain dengan <b>total poin tertinggi</b> menang!`,
-      image: "/tutorial/end.png"
-    },
-    {
-      title: "💡 Tips untuk Pemula",
-      content: `
-      <ul>
-        <li>✨ Jangan buru-buru taruh tile – pikirkan sambungan jangka panjang</li>
-        <li>✨ Kadang lebih untung buang tile sulit untuk dapat langkah tambahan</li>
-        <li>✨ Gunakan undo/redo buat eksperimen tanpa panik</li>
-        <li>✨ Fokus ke satu temple dulu untuk amankan poin besar</li>
-      </ul>`,
-      image: "/tutorial/tips.png"
-    }
-  ]
-
-  const nextPage = () => {
-    if (currentPage < pages.length - 1) {
-      setCurrentPage(currentPage + 1)
-    } else {
-      onClose()
-      onPlay?.()
-    }
-  }
-
-  const prevPage = () => {
-    if (currentPage > 0) {
-      setCurrentPage(currentPage - 1)
-    }
-  }
-
   if (!isOpen) return null
 
-  const isLastPage = currentPage === pages.length - 1
+  const page = PAGES[currentPage]
+  const isLastPage = currentPage === PAGES.length - 1
 
   return (
-    <Modal width={400}>
+    <Modal width={420}>
       <div style={{ position: "relative" }}>
-        {/* Tombol close */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Close"
           style={{
             position: "absolute",
-            top: 8,
-            right: 8,
-            background: "transparent",
+            top: 0,
+            right: 0,
+            background: "rgba(0,0,0,0.08)",
             border: "none",
             fontSize: 18,
-            color: "#666",
+            color: "#475569",
             cursor: "pointer",
-            width: 24,
-            height: 24,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
+            width: 28,
+            height: 28,
             borderRadius: "50%",
-            backgroundColor: "rgba(0,0,0,0.1)"
           }}
         >
           ×
         </button>
 
-        {/* Konten modal */}
-        <div style={{ textAlign: "center", marginTop: 16 }}>
-          <h2 style={{ margin: "0 0 16px 0", fontSize: 20, fontWeight: "bold" }}>
-            How to Play
-          </h2>
+        <h2 className="font-display" style={{ margin: "0 0 12px", textAlign: "center", fontSize: 20 }}>
+          How to Play
+        </h2>
 
-          <div style={{ textAlign: "left", marginBottom: 20 }}>
-            <h3 style={{ margin: "0 0 12px 0", fontSize: 16, color: "#333" }}>
-              {pages[currentPage].title}
-            </h3>
-
-            {/* Render konten dengan HTML */}
-            <div
-              style={{
-                fontSize: 14,
-                lineHeight: 1.5,
-                color: "#555",
-              }}
-              dangerouslySetInnerHTML={{ __html: pages[currentPage].content }}
+        <div style={{ display: "flex", justifyContent: "center", gap: 12, marginBottom: 12 }}>
+          {page.icons.map((src) => (
+            <img
+              key={src}
+              src={src}
+              alt=""
+              style={{ width: 44, height: 44, objectFit: "contain", borderRadius: 6, background: "#f1f5f9", padding: 4 }}
             />
+          ))}
+        </div>
 
-            {/* Gambar kalau ada */}
-            {pages[currentPage].image && (
-              <img
-                src={pages[currentPage].image}
-                alt={pages[currentPage].title}
-                style={{
-                  width: "50%",
-                  marginTop: 12,
-                  borderRadius: 8,
-                  boxShadow: "0 2px 6px rgba(0,0,0,0.15)"
-                }}
-              />
-            )}
-          </div>
+        <h3 style={{ margin: "0 0 10px", fontSize: 16, color: "#0f172a" }}>{page.title}</h3>
+        <div style={{ minHeight: 150 }}>{page.body}</div>
 
-          {/* Navigasi */}
-          <div style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginTop: 20
-          }}>
-            <button
-              onClick={prevPage}
-              disabled={currentPage === 0}
-              style={{
-                padding: "8px 16px",
-                background: currentPage === 0 ? "#ccc" : "#007bff",
-                color: "white",
-                border: "none",
-                borderRadius: 6,
-                cursor: currentPage === 0 ? "not-allowed" : "pointer"
-              }}
-            >
-              Previous
-            </button>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 18 }}>
+          <button
+            type="button"
+            onClick={() => setCurrentPage((p) => Math.max(0, p - 1))}
+            disabled={currentPage === 0}
+            style={{
+              padding: "8px 14px",
+              background: currentPage === 0 ? "#cbd5e1" : "#334155",
+              color: "#fff",
+              border: "none",
+              borderRadius: 6,
+              cursor: currentPage === 0 ? "not-allowed" : "pointer",
+            }}
+          >
+            Previous
+          </button>
 
-            <span style={{ fontSize: 12, color: "#666" }}>
-              {currentPage + 1} / {pages.length}
-            </span>
+          <span style={{ fontSize: 12, color: "#64748b" }}>
+            {currentPage + 1} / {PAGES.length}
+          </span>
 
-            <button
-              onClick={nextPage}
-              style={{
-                padding: "8px 16px",
-                background: "#28a745",
-                color: "white",
-                border: "none",
-                borderRadius: 6,
-                cursor: "pointer",
-                fontWeight: "bold"
-              }}
-            >
-              {isLastPage ? "Play!" : "Next"}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (!isLastPage) setCurrentPage((p) => p + 1)
+              else {
+                onClose()
+                onPlay?.()
+              }
+            }}
+            style={{
+              padding: "8px 16px",
+              background: "#0f766e",
+              color: "#fff",
+              border: "none",
+              borderRadius: 6,
+              cursor: "pointer",
+              fontWeight: 700,
+            }}
+          >
+            {isLastPage ? "Got it!" : "Next"}
+          </button>
         </div>
       </div>
     </Modal>
   )
 }
+
+const pStyle: React.CSSProperties = { margin: "0 0 10px", fontSize: 14, lineHeight: 1.5, color: "#334155" }
+const ulStyle: React.CSSProperties = { margin: 0, paddingLeft: 18, fontSize: 13.5, lineHeight: 1.55, color: "#334155", display: "flex", flexDirection: "column", gap: 6 }
