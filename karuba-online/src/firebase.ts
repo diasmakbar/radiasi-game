@@ -8,6 +8,7 @@ import {
   get,
   child,
   push,
+  remove,
   serverTimestamp
 } from "firebase/database";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "firebase/auth";
@@ -41,7 +42,7 @@ export const authReady = new Promise<void>((resolve) => {
   });
 });
 
-export { ref, onValue, set, update, get, child, push, serverTimestamp };
+export { ref, onValue, set, update, get, child, push, remove, serverTimestamp };
 
 
 // import { initializeApp } from "firebase/app";
@@ -74,4 +75,4 @@ export { ref, onValue, set, update, get, child, push, serverTimestamp };
 
 // export const db = getDatabase(app);
 
-// export { ref, onValue, set, update, get, child, push, serverTimestamp };
+// export { ref, onValue, set, update, get, child, push, remove, serverTimestamp };

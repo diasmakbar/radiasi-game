@@ -1,11 +1,26 @@
 import React from "react"
-import type { ExplorerColor } from "../lib/types"
+import type { Checkpoint, ExplorerColor, ExplorerState, TempleConfig, TempleWin } from "../lib/types"
+
+const CHECKPOINT_OVERLAY: Record<ExplorerColor, string> = {
+  red: "rgba(239, 68, 68, 0.30)",
+  blue: "rgba(59, 130, 246, 0.30)",
+  yellow: "rgba(234, 179, 8, 0.32)",
+  brown: "rgba(146, 64, 14, 0.34)",
+}
 
 interface BoardCellProps {
   r6: number
   c6: number
   tileId: number
   reward: ("gold" | "crystal")[] | "gold" | "crystal" | null
+  isCollectedReward?: boolean
+  checkpoint?: Checkpoint
+  checkpointDone?: boolean
+  interiorTemple?: TempleConfig
+  interiorTempleWin?: TempleWin
+  templeRevealed?: boolean
+  canEnterInteriorTemple?: boolean
+  onEnterInteriorTemple?: () => void
   isPreviewHere: boolean
   previewTileId: number | null
   previewImgId: number | null
@@ -15,19 +30,13 @@ interface BoardCellProps {
   selectedColor: ExplorerColor | null
   setSelectedColor: (color: ExplorerColor | null) => void
   myMoves: number
-  myExplorers: Record<ExplorerColor, any>
-  arrowsMap: Map<string, any>
+  myExplorers: Record<ExplorerColor, ExplorerState>
+  arrowsMap: Map<string, unknown>
   highlightBottomCenterStyle: React.CSSProperties
   canStep: boolean
   isAnimating: boolean
   colorIdx: (color: ExplorerColor) => number
   isFinished: boolean
-  animGhost?: {
-    color: ExplorerColor
-    from8: { r: number; c: number }
-    to8: { r: number; c: number }
-    stage: number
-  } | null
 }
 
 export default function BoardCell(props: BoardCellProps) {
@@ -36,6 +45,13 @@ export default function BoardCell(props: BoardCellProps) {
     c6,
     tileId,
     reward,
+    isCollectedReward,
+    checkpoint,
+    interiorTemple,
+    interiorTempleWin,
+    templeRevealed,
+    canEnterInteriorTemple,
+    onEnterInteriorTemple,
     isPreviewHere,
     previewTileId,
     previewImgId,
@@ -51,22 +67,21 @@ export default function BoardCell(props: BoardCellProps) {
     isAnimating,
     colorIdx,
     isFinished,
-    animGhost,
   } = props
 
-  // Handle both old format (single value) and new format (array)
-  const rewardsArray: ("gold" | "crystal")[] = Array.isArray(reward)
-    ? reward
-    : reward ? [reward] : []
-
-  // Handle preview rewards
+  const rewardsArray: ("gold" | "crystal")[] = Array.isArray(reward) ? reward : reward ? [reward] : []
   const previewRewardsArray: ("gold" | "crystal")[] = Array.isArray(props.previewReward)
     ? props.previewReward
-    : props.previewReward ? [props.previewReward] : []
+    : props.previewReward
+    ? [props.previewReward]
+    : []
 
-  const cursor = (selectedColor && myMoves > 0 && arrowsMap.has(`${r6},${c6}`))
-    ? "pointer"
-    : (tileId === -1 ? "pointer" : "default")
+  const cursor =
+    canEnterInteriorTemple || (selectedColor && myMoves > 0 && arrowsMap.has(`${r6},${c6}`))
+      ? "pointer"
+      : tileId === -1
+      ? "pointer"
+      : "default"
 
   return (
     <div
@@ -74,16 +89,85 @@ export default function BoardCell(props: BoardCellProps) {
         width: "100%",
         height: "100%",
         position: "relative",
-        border: `3px solid var(--cell-border)`,
+        border: "3px solid var(--cell-border)",
         background: "transparent",
         borderRadius: 6,
         overflow: "hidden",
         cursor,
       }}
-      onClick={onCellClick}
+      onClick={() => {
+        if (canEnterInteriorTemple && onEnterInteriorTemple) {
+          onEnterInteriorTemple()
+          return
+        }
+        onCellClick()
+      }}
       data-cell={`${r6},${c6}`}
     >
-      {tileId !== -1 && imgId != null && (
+      {/* Semi-transparent colored checkpoint overlay (no extra icons) */}
+      {checkpoint && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: CHECKPOINT_OVERLAY[checkpoint.color],
+            zIndex: 3,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+
+      {/* Interior temple (Advanced Mode) */}
+      {interiorTemple && (
+        <>
+          {canEnterInteriorTemple && (
+            <img src="/highlight.gif" alt="Temple highlight" style={highlightBottomCenterStyle} />
+          )}
+          <img
+            src={
+              interiorTempleWin
+                ? `/temples/win_${colorIdx(interiorTemple.color)}_top.svg`
+                : `/temples/temples_${colorIdx(interiorTemple.color)}_top.svg`
+            }
+            alt={`Temple ${interiorTemple.color}`}
+            style={{
+              position: "absolute",
+              inset: 4,
+              width: "calc(100% - 8px)",
+              height: "calc(100% - 8px)",
+              objectFit: "contain",
+              zIndex: 5,
+            }}
+          />
+          {interiorTemple.entryCost != null && !interiorTempleWin && (
+            <span
+              title={templeRevealed ? `Requires ${interiorTemple.entryCost} moves` : "Hidden entry cost"}
+              style={{
+                position: "absolute",
+                top: 2,
+                right: 2,
+                zIndex: 7,
+                minWidth: 18,
+                height: 18,
+                padding: "0 4px",
+                borderRadius: 4,
+                background: templeRevealed ? "#0f172a" : "#334155",
+                color: templeRevealed ? "#fde047" : "#e2e8f0",
+                fontSize: 11,
+                fontWeight: 800,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                border: "1px solid rgba(255,255,255,0.45)",
+              }}
+            >
+              {templeRevealed ? interiorTemple.entryCost : "?"}
+            </span>
+          )}
+        </>
+      )}
+
+      {tileId > 0 && imgId != null && (
         <img
           src={`/tiles/${imgId}.webp`}
           alt={`Tile ${tileId}`}
@@ -91,62 +175,67 @@ export default function BoardCell(props: BoardCellProps) {
         />
       )}
 
-      {rewardsArray.map((r, index) => (
-        <img
-          key={r + index}
-          src={`/tiles/${r}.webp`}
-          alt={r === "gold" ? "Gold" : "Crystal"}
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "contain",
-            zIndex: 2,
-            transform: rewardsArray.length > 1 ? `translate(${index * 2}px, ${index * 2}px)` : undefined,
-          }}
-        />
-      ))}
+      {!isCollectedReward &&
+        rewardsArray.map((r, index) => (
+          <img
+            key={r + index}
+            src={`/tiles/${r}.webp`}
+            alt={r === "gold" ? "Gold" : "Crystal"}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "contain",
+              zIndex: 2,
+              transform: rewardsArray.length > 1 ? `translate(${index * 2}px, ${index * 2}px)` : undefined,
+            }}
+          />
+        ))}
 
-      {isPreviewHere && (previewImgId != null) && (
+      {isPreviewHere && previewImgId != null && (
         <>
           <img
             src={`/tiles/${previewImgId}.webp`}
             alt={`Preview tile ${previewTileId}`}
             style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", zIndex: 1, opacity: 0.95 }}
           />
-          {(() => {
-            if (previewRewardsArray.length === 0) return null
-            return previewRewardsArray.map((r, index) => (
-              <img
-                key={r + index}
-                src={`/tiles/${r}.webp`}
-                alt={r === "gold" ? "Gold" : "Crystal"}
-                style={{
-                  position: "absolute",
-                  inset: 0,
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "contain",
-                  zIndex: 2,
-                  opacity: 0.95,
-                  transform: previewRewardsArray.length > 1 ? `translate(${index * 2}px, ${index * 2}px)` : undefined,
-                }}
-              />
-            ))
-          })()}
-
+          {previewRewardsArray.map((r, index) => (
+            <img
+              key={r + index}
+              src={`/tiles/${r}.webp`}
+              alt={r === "gold" ? "Gold" : "Crystal"}
+              style={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "contain",
+                zIndex: 2,
+                opacity: 0.95,
+                transform: previewRewardsArray.length > 1 ? `translate(${index * 2}px, ${index * 2}px)` : undefined,
+              }}
+            />
+          ))}
           <img
             src="/tiles/confirm.png"
             alt="confirm border"
-            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", zIndex: 8, pointerEvents: "none", animation: "confirmBlink 1s ease-in-out infinite" }}
+            style={{
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "contain",
+              zIndex: 8,
+              pointerEvents: "none",
+              animation: "confirmBlink 1s ease-in-out infinite",
+            }}
           />
         </>
       )}
 
       {Object.values(myExplorers || {}).map((ex) => {
         if (!ex.onBoard || ex.onBoard.r !== r6 || ex.onBoard.c !== c6) return null
-        // Hide all explorers during animation to prevent double rendering
         if (isAnimating) return null
         const idx = colorIdx(ex.color)
         const isSelected = selectedColor === ex.color
@@ -160,10 +249,16 @@ export default function BoardCell(props: BoardCellProps) {
               src={`/explorers/explorers_${idx}${frameSuffix}.svg`}
               alt={`${ex.color} explorer`}
               style={{
-                position: "absolute", inset: 4,
-                width: "calc(100% - 8px)", height: "calc(100% - 8px)",
-                objectFit: "contain", transform: "scale(0.85)", transformOrigin: "center", zIndex: 5,
-                display: "block", cursor: canStep ? "pointer" : "default",
+                position: "absolute",
+                inset: 4,
+                width: "calc(100% - 8px)",
+                height: "calc(100% - 8px)",
+                objectFit: "contain",
+                transform: "scale(0.85)",
+                transformOrigin: "center",
+                zIndex: 5,
+                display: "block",
+                cursor: canStep ? "pointer" : "default",
               }}
               onClick={(e) => {
                 e.stopPropagation()

@@ -1,108 +1,160 @@
 export type Status = "waiting" | "playing" | "ended"
+export type GameMode = "beginner" | "advanced"
 export type Branch = "N" | "E" | "S" | "W"
-export type Board = number[][] // 6x6, -1 = empty, >0 = tileId
+export type Board = number[][] // 6x6, -1 = empty, -2 = temple cell (advanced), >0 = tileId
 
 export type ExplorerColor = "blue" | "yellow" | "brown" | "red"
 
 export interface TileMeta {
-  branches: Branch[] // e.g. ["N","S"] or ["N","E","W"]
+  branches: Branch[]
+  image: number
 }
 export type TilesMetaMap = Record<string, TileMeta>
-export type RewardsMap = Record<number, ("gold" | "crystal")[]>
+export type RewardsMap = Record<number, ("gold" | "crystal")[] | "gold" | "crystal" | null>
 
 export interface ExplorerEdge {
-  side: Branch // "W"=A2..A7, "S"=B8..G8, "E"=H2..H7, "N"=B1..G1
-  index: number // 0..5
+  side: Branch
+  index: number
 }
 
 export interface ExplorerOnBoard {
   r: number
   c: number
-  entry: Branch // sisi dari mana dia MASUK ke tile ini
+  entry: Branch | null
 }
 
 export interface ExplorerState {
   color: ExplorerColor
   onEdge?: ExplorerEdge
   onBoard?: ExplorerOnBoard
+  pathHistory?: ExplorerOnBoard[]
+  stepsMoved?: number
   isAnimating?: boolean
   frame?: 0 | 1 | 2 | 3
+}
+
+export interface Checkpoint {
+  r: number
+  c: number
+  color: ExplorerColor
+}
+
+export interface TempleConfig {
+  side?: Branch
+  index?: number
+  r?: number
+  c?: number
+  color: ExplorerColor
+  entryCost?: number // 1-4 in advanced mode
+}
+
+export interface VoteKickState {
+  targetId: string
+  targetName: string
+  initiatorId: string
+  votes: Record<string, boolean>
+  createdAt: number
+}
+
+export interface PendingSabotage {
+  fromPlayerId: string
+  fromPlayerName: string
+  createdAt: number
+}
+
+export interface MoveSnapshot {
+  explorers: Record<ExplorerColor, ExplorerState>
+  score: number
+  moves: number
+  claimedRewards: Record<ExplorerColor, Record<number, boolean>>
+  collectedTiles?: Record<number, boolean>
+  checkpointsReached?: Record<ExplorerColor, boolean>
+  goldCount: number
+  crystalCount: number
 }
 
 export interface Player {
   id: string
   name: string
+  ownerUid?: string
   joinedAt: number
   board: Board
   score: number
 
-  actedForRound: boolean     // sudah place/discard
-  doneForRound: boolean      // sudah klik "Ready"
-  lastAction: "placed" | "discarded" | null
+  actedForRound: boolean
+  doneForRound: boolean
+  lastAction: "placed" | "discarded" | "auto" | null
 
   moves: number
   lastDiscardDirs?: Branch[]
   usedTiles?: Record<number, true>
   explorers: Record<ExplorerColor, ExplorerState>
   discardedTiles?: number[]
-  // === New fields ===
-  // claimedRewards?: Record<number, boolean>
+  tileOverrides?: Record<number, TileMeta>
+  pendingReuseTile?: number | null
+
+  // Rewards & Checkpoints (isCollected / claimedRewards prevents re-farming)
   claimedRewards?: Record<ExplorerColor, Record<number, boolean>>
+  collectedTiles?: Record<number, boolean>
+  checkpointsReached?: Record<ExplorerColor, boolean>
+  revealedTemples?: Record<ExplorerColor, boolean>
+  templesOverride?: TempleConfig[]
+  shopUses?: { rotate?: number; reuse?: number }
+  swapCooldownUntilRound?: number
+  pendingSabotage?: PendingSabotage | null
+  alertMessage?: { text: string; at: number } | null
+
+  goldCount?: number
+  crystalCount?: number
   finishedAtRound?: number | null
+  baseBonus?: number
+  placementBonus?: number
   bonusPoints?: number
-  movesHistory?: Array<{
-    explorers: Record<ExplorerColor, ExplorerState>
-    score: number
-    moves: number
-    claimedRewards: Record<ExplorerColor, Record<number, boolean>>
-    goldCount: number
-    crystalCount: number
-  }>
-  redoHistory?: Array<{
-    explorers: Record<ExplorerColor, ExplorerState>
-    score: number
-    moves: number
-    claimedRewards: Record<ExplorerColor, Record<number, boolean>>
-    goldCount: number
-    crystalCount: number
-  }>
+  movesHistory?: MoveSnapshot[]
+  redoHistory?: MoveSnapshot[]
 }
 
 export interface GameLayout {
-  explorersStart: ExplorerState[] // 4 explorer: 2 di W + 2 di S
-  temples: { side: Branch; index: number; color: ExplorerColor }[] // 2 di E + 2 di N
+  explorers: Record<ExplorerColor, ExplorerEdge | { r: number; c: number }>
+  temples: TempleConfig[]
+  checkpoints?: Checkpoint[]
 }
 
 export interface TempleWin {
-  side: Branch // "N" (top) atau "E" (right)
-  index: number // 0..5
+  side?: Branch
+  index?: number
+  r?: number
+  c?: number
   color: ExplorerColor
   playerId: string
-  order: number // 1=pertama, 2,3,4
+  order: number
 }
 
 export interface Game {
-  id: string
+  id?: string
+  mode?: GameMode
   status: Status
   statusText: string
-  createdAt: number
+  createdAt?: number
 
-  round: number          // 0 saat belum mulai
-  currentTile: number    // 0 artinya belum ditampilkan di round tsb
-  deck: number[]
+  round: number
+  currentTile: number
+  deck?: number[]
 
   generateTurnIndex: number
   generateTurnUid: string
   shuffleTurnUid: string
 
-  boardSize: number
-  rules: { noRotation: boolean; infiniteRewards: boolean }
+  boardSize?: number
+  rules?: { noRotation: boolean; infiniteRewards: boolean }
 
   layout: GameLayout
-
-  rewards: Record<number, ("gold" | "crystal")[]>
+  tilesMeta?: TilesMetaMap
+  rewards: RewardsMap
   playersCount: number
 
-  templeWins?: TempleWin[] // siapa yg sudah "menang" di temple (ubah asset)
+  templeWins?: TempleWin[]
+  voteKick?: VoteKickState | null
+  lastEvent?: string | null
   players?: Record<string, Player>
 }

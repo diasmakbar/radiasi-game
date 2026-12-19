@@ -1,107 +1,68 @@
-// Deck generator: only use public/tiles 1..11
-// and build 36 tiles with required proportions + randomized numbering 1..36.
+import type { Branch, TileMeta, TilesMetaMap } from "./types"
 
-export type Branch = "N" | "E" | "S" | "W"
+export type { Branch, TileMeta, TilesMetaMap }
 
-type TileMeta = { branches: Branch[]; image: number }
-export type TilesMetaMap = Record<string, TileMeta>
+/** All 11 tile variants mapped to their canonical image ID (1..11). */
+export const ALL_TILE_VARIANTS: TileMeta[] = [
+  { image: 1, branches: ["N", "S"] },
+  { image: 2, branches: ["E", "W"] },
+  { image: 3, branches: ["N", "E"] },
+  { image: 4, branches: ["S", "W"] },
+  { image: 5, branches: ["N", "W"] },
+  { image: 6, branches: ["E", "S"] },
+  { image: 7, branches: ["N", "E", "S"] },
+  { image: 8, branches: ["E", "S", "W"] },
+  { image: 9, branches: ["N", "E", "W"] },
+  { image: 10, branches: ["N", "S", "W"] },
+  { image: 11, branches: ["N", "E", "S", "W"] },
+]
+
+const CW_ROTATE: Record<Branch, Branch> = { N: "E", E: "S", S: "W", W: "N" }
+
+function branchKey(branches: Branch[]): string {
+  const order: Branch[] = ["N", "E", "S", "W"]
+  return order.filter((b) => branches.includes(b)).join("")
+}
+
+const VARIANT_BY_KEY = new Map(ALL_TILE_VARIANTS.map((v) => [branchKey(v.branches), v]))
+
+/** Rotate a tile 90 degrees clockwise and resolve its matching image (1..11). */
+export function rotateTileMeta(meta: TileMeta): TileMeta {
+  const rotated = meta.branches.map((b) => CW_ROTATE[b])
+  return VARIANT_BY_KEY.get(branchKey(rotated)) || meta
+}
 
 /**
- * Build 36 tiles meta with this proportion:
- * - Straight (NS/EW) = 12 → split (6,6) or jitters (5,7) / (7,5)
- * - Corner (NE,ES,SW,NW) = 6 → pick any 2 orientations get 2 each, rest 1 each
- * - T-junction (NES,ESW,NEW,NSW) = 10 → pick any 2 get 3 each, the other 2 get 2 each
- * - 4-way (NEWS) = 8
- * Then shuffle and label them 1..36 (these are the round numbers).
- * Each entry keeps `image` = 1..11 according to orientation.
+ * Build 36 tiles with standard Karuba proportions:
+ * 12 straight, 6 corner, 10 T-junction, 8 4-way, shuffled into rounds 1..36.
  */
 export function generateTilesMeta(): TilesMetaMap {
   const pick = <T,>(arr: T[], k: number) => {
     const a = [...arr]
     const res: T[] = []
     for (let i = 0; i < k && a.length; i++) {
-      const j = Math.floor(Math.random() * a.length)
-      res.push(a.splice(j, 1)[0])
+      res.push(a.splice(Math.floor(Math.random() * a.length), 1)[0])
     }
     return res
   }
 
-  // --- Straight split (NS, EW) total 12
-  const straightSplits: [number, number][] = [
-    [6, 6],
-    [5, 7],
-    [7, 5],
-  ]
+  const straightSplits: [number, number][] = [[6, 6], [5, 7], [7, 5]]
   const [nsCount, ewCount] = straightSplits[Math.floor(Math.random() * straightSplits.length)]
-
-  // --- Corner split (NE, ES, SW, NW) total 6
-  // const cornerDirs: Array<["N" | "E" | "S" | "W", "N" | "E" | "S" | "W"]> = [
-  //   ["N", "E"], // NE
-  //   ["E", "S"], // ES
-  //   ["S", "W"], // SW
-  //   ["N", "W"], // NW
-  // ]
-  const cornerDirs: Array<["N" | "E" | "S" | "W", "N" | "E" | "S" | "W"]> = [
-    ["N", "E"], // NE image 3
-    ["S", "W"], // SW image 4
-    ["N", "W"], // NW image 5  
-    ["E", "S"], // ES image 6
-  ]
-  const cornerPick2 = pick([0, 1, 2, 3], 2) // these get 2 each, the others get 1
-  const cornerCounts = [0, 0, 0, 0]
-  for (let i = 0; i < 4; i++) cornerCounts[i] = cornerPick2.includes(i) ? 2 : 1
-  // sum(cornerCounts) = 6
-
-  // --- T-junction split (NES, ESW, NEW, NSW) total 10
-  const tNames = ["NES", "ESW", "NEW", "NSW"] as const
-  const tPick2 = pick([0, 1, 2, 3], 2) // these get 3 each, the others get 2
-  const tCounts = [0, 0, 0, 0]
-  for (let i = 0; i < 4; i++) tCounts[i] = tPick2.includes(i) ? 3 : 2
-  // sum(tCounts) = 10
-
-  // --- 4-way total 8
-  const fourCount = 8
-
-  // helpers
-  const pushMany = (arr: TileMeta[], count: number, branches: Branch[], image: number) => {
-    for (let i = 0; i < count; i++) arr.push({ branches, image })
-  }
+  const cornerPick2 = pick([0, 1, 2, 3], 2)
+  const tPick2 = pick([0, 1, 2, 3], 2)
 
   const all: TileMeta[] = []
-
-  // Straights: image 1 (NS), 2 (EW)
-  pushMany(all, nsCount, ["N", "S"], 1)
-  pushMany(all, ewCount, ["E", "W"], 2)
-
-  // Corners: image 3..6 = NE, ES, SW, NW
-  const cornerImages = [3, 4, 5, 6]
-  cornerCounts.forEach((cnt, i) => {
-    const [a, b] = cornerDirs[i]
-    pushMany(all, cnt, [a as Branch, b as Branch], cornerImages[i])
-  })
-
-  // T: image 7..10 = NES, ESW, NEW, NSW
-  const tBranches: Branch[][] = [
-    ["N", "E", "S"], // NES
-    ["E", "S", "W"], // ESW
-    ["N", "E", "W"], // NEW
-    ["N", "S", "W"], // NSW
-  ]
-  for (let i = 0; i < 4; i++) {
-    pushMany(all, tCounts[i], tBranches[i], 7 + i)
+  const pushMany = (count: number, variantIndex: number) => {
+    const v = ALL_TILE_VARIANTS[variantIndex]
+    for (let i = 0; i < count; i++) all.push({ branches: [...v.branches], image: v.image })
   }
 
-  // 4-way: image 11
-  pushMany(all, fourCount, ["N", "E", "S", "W"], 11)
+  pushMany(nsCount, 0)
+  pushMany(ewCount, 1)
+  for (let i = 0; i < 4; i++) pushMany(cornerPick2.includes(i) ? 2 : 1, 2 + i)
+  for (let i = 0; i < 4; i++) pushMany(tPick2.includes(i) ? 3 : 2, 6 + i)
+  pushMany(8, 10)
 
-  // Sanity check: 12 + 6 + 10 + 8 = 36
-  if (all.length !== 36) {
-    // fallback (shouldn't happen)
-    while (all.length < 36) all.push({ branches: ["N", "E", "S", "W"], image: 11 })
-    all.length = 36
-  }
-
-  // Shuffle and assign ids 1..36
   for (let i = all.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
     ;[all[i], all[j]] = [all[j], all[i]]
@@ -109,8 +70,7 @@ export function generateTilesMeta(): TilesMetaMap {
 
   const result: TilesMetaMap = {}
   all.forEach((meta, i) => {
-    const id = String(i + 1) // round number
-    result[id] = meta
+    result[String(i + 1)] = meta
   })
   return result
 }

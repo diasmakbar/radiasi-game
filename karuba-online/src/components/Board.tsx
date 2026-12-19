@@ -1,32 +1,36 @@
-import React, { useEffect, useMemo, useState, useRef } from "react"
+import { useEffect, useMemo, useState } from "react"
 import type {
   Board as BoardGrid,
   Branch,
-  ExplorerState,
+  Checkpoint,
   ExplorerColor,
-  TilesMetaMap,
+  ExplorerState,
+  GameMode,
+  RewardsMap,
+  TempleConfig,
   TempleWin,
+  TileMeta,
+  TilesMetaMap,
 } from "../lib/types"
 import { opp, colorIdx, dirToName, dirToArrowSrc } from "../utils/board"
 import Modal, { ModalButtons } from "./Modal"
 import BoardCell from "./BoardCell"
-import { BOARD_CONFIG, ANIMATION_CONFIG, Z_INDEX } from "./board/constants"
-import { getBoardContainerStyle, getCellStyle, getArrowStyle, getGhostStyle, getHighlightBottomCenterStyle } from "./board/styles"
-import { useBoardLogic } from "./board/useBoardLogic"
-import { TempleComponent } from "./board/TempleComponent"
-import { ExplorerComponent } from "./board/ExplorerComponent"
-
-const DEBUG = false
-const dlog = (...args: any[]) => { if (DEBUG) console.log("[Board]", ...args) }
+import { ANIMATION_CONFIG } from "./board/constants"
+import { getBoardContainerStyle, getHighlightBottomCenterStyle } from "./board/styles"
 
 const ARROW_SIZE = 28
-type Dir = Branch
 
 export default function Board({
   myPlayerId,
+  mode = "beginner",
   board,
   tilesMeta,
+  tileOverrides,
   rewards,
+  collectedTiles,
+  checkpoints = [],
+  checkpointsReached,
+  revealedTemples,
   canPlace,
   onPlace,
   previewTileId,
@@ -39,11 +43,18 @@ export default function Board({
   onMoveOne,
   onEnterTemple,
   animGhost,
+  isFinished: isFinishedProp,
 }: {
   myPlayerId: string
+  mode?: GameMode
   board: BoardGrid
-  tilesMeta: TilesMetaMap | Record<string, { branches: Branch[]; image?: number }>
-  rewards: Record<number, ("gold" | "crystal")[] | "gold" | "crystal" | null>
+  tilesMeta: TilesMetaMap
+  tileOverrides?: Record<number, TileMeta>
+  rewards: RewardsMap
+  collectedTiles?: Record<number, boolean>
+  checkpoints?: Checkpoint[]
+  checkpointsReached?: Record<ExplorerColor, boolean>
+  revealedTemples?: Record<ExplorerColor, boolean>
   canPlace: boolean
   onPlace: (r: number, c: number) => void
   previewTileId?: number | null
@@ -51,10 +62,10 @@ export default function Board({
   onPreview?: (r: number, c: number) => void
   myMoves: number
   myExplorers: Record<ExplorerColor, ExplorerState>
-  temples: { side: Branch; index: number; color: ExplorerColor }[]
+  temples: TempleConfig[]
   templeWins?: TempleWin[]
-  onMoveOne: (color: ExplorerColor, dir: Dir) => void
-  onEnterTemple: (color: ExplorerColor, side: Branch, index: number) => void
+  onMoveOne: (color: ExplorerColor, dir: Branch) => void
+  onEnterTemple: (color: ExplorerColor, temple: TempleConfig) => void
   animGhost?: {
     color: ExplorerColor
     from8: { r: number; c: number }
@@ -65,443 +76,274 @@ export default function Board({
 }) {
   const [confirmPlace, setConfirmPlace] = useState<{ r: number; c: number } | null>(null)
   const [selectedColor, setSelectedColor] = useState<ExplorerColor | null>(null)
-  const [containerSize, setContainerSize] = useState<{ width: number; height: number } | null>(null)
 
-  const [lastClick, setLastClick] = useState<{ key: string; t: number } | null>(null)
-  const containerRef = useRef<HTMLDivElement>(null)
+  const explorers = myExplorers || ({} as Record<ExplorerColor, ExplorerState>)
+  const isFinished = isFinishedProp ?? Object.keys(explorers).length === 0
+  const isAnimating = !!animGhost
 
-// Kalau moves habis, auto-clear highlight
-useEffect(() => {
-  if (myMoves <= 0) setSelectedColor(null)
-}, [myMoves])
+  const getMeta = (tid: number): TileMeta | undefined =>
+    tileOverrides?.[tid] || tilesMeta?.[String(tid)]
 
-// Clear selectedColor if the selected explorer no longer exists
-useEffect(() => {
-  if (selectedColor && !myExplorers[selectedColor]) {
-    setSelectedColor(null)
-  }
-}, [selectedColor, myExplorers])
-  
   useEffect(() => {
-    dlog("props", {
-      canPlace, previewTileId, previewAt, animGhost: !!animGhost,
-      tilesMetaKeys: Object.keys(tilesMeta || {}).slice(0, 5),
-      rewardsKeys: Object.keys(rewards || {}).slice(0, 5),
-    })
-  }, [canPlace, previewTileId, previewAt, tilesMeta, rewards, animGhost])
+    if (myMoves <= 0) setSelectedColor(null)
+  }, [myMoves])
 
-  // wins milik SAYA untuk menentukan temple pake win_*.svg atau tetap temples_*.svg di board ini
+  useEffect(() => {
+    if (selectedColor && !explorers[selectedColor]) setSelectedColor(null)
+  }, [selectedColor, explorers])
+
   const winByMe = useMemo(() => {
     const m = new Map<string, TempleWin>()
     for (const w of templeWins) {
       if (w.playerId === myPlayerId) {
-        m.set(`${w.side}:${w.index}`, w)
+        const key = w.side ? `${w.side}:${w.index}` : `cell:${w.r},${w.c}`
+        m.set(key, w)
       }
     }
     return m
   }, [templeWins, myPlayerId])
 
-  const findTemple = (side: Branch, index: number) =>
+  const checkpointMap = useMemo(() => {
+    const m = new Map<string, Checkpoint>()
+    for (const cp of checkpoints) m.set(`${cp.r},${cp.c}`, cp)
+    return m
+  }, [checkpoints])
+
+  const interiorTempleMap = useMemo(() => {
+    const m = new Map<string, TempleConfig>()
+    for (const t of temples) {
+      if (t.r != null && t.c != null) m.set(`${t.r},${t.c}`, t)
+    }
+    return m
+  }, [temples])
+
+  const findEdgeTemple = (side: Branch, index: number) =>
     temples.find((t) => t.side === side && t.index === index)
 
-  const doPlace = () => {
-    if (confirmPlace) {
-      onPlace(confirmPlace.r, confirmPlace.c)
-      setConfirmPlace(null)
-    }
-  }
-
-  // occupancy helper
   const occupiedByOther = (r: number, c: number, except?: ExplorerColor) =>
-    Object.values(myExplorers || {}).some(
+    Object.values(explorers).some(
       (ex) => ex.onBoard && ex.onBoard.r === r && ex.onBoard.c === c && ex.color !== except
     )
 
   const canEnterFromEdge = (e: ExplorerState): boolean => {
     if (!e.onEdge) return false
     const { side, index } = e.onEdge
-    if (side === "W") {
-      const t = board[index][0]
-      if (t === -1) return false
-      if (!(tilesMeta as any)[String(t)]?.branches?.includes("W")) return false
-      return !occupiedByOther(index, 0) // blok overlap
-    }
-    if (side === "S") {
-      const t = board[5][index]
-      if (t === -1) return false
-      if (!(tilesMeta as any)[String(t)]?.branches?.includes("S")) return false
-      return !occupiedByOther(5, index)
-    }
-    if (side === "E") {
-      const t = board[index][5]
-      if (t === -1) return false
-      if (!(tilesMeta as any)[String(t)]?.branches?.includes("E")) return false
-      return !occupiedByOther(index, 5)
-    }
-    const t = board[0][index]
-    if (t === -1) return false
-    if (!(tilesMeta as any)[String(t)]?.branches?.includes("N")) return false
-    return !occupiedByOther(0, index)
+    const r = side === "W" ? index : side === "S" ? 5 : side === "E" ? index : 0
+    const c = side === "W" ? 0 : side === "S" ? index : side === "E" ? 5 : index
+    const tid = board[r][c]
+    if (tid <= 0) return false
+    if (!getMeta(tid)?.branches?.includes(side)) return false
+    return !occupiedByOther(r, c, e.color)
   }
 
-  const edgeExplorerAt = (side: Branch, idx: number): ExplorerState | null => {
-    const ex = Object.values(myExplorers || {}).find(
-      (e) => e.onEdge && e.onEdge.side === side && e.onEdge.index === idx
-    )
-    return ex || null
-  }
+  const edgeExplorerAt = (side: Branch, idx: number): ExplorerState | null =>
+    Object.values(explorers).find((e) => e.onEdge?.side === side && e.onEdge?.index === idx) || null
 
-  // === Arrows untuk langkah selanjutnya
-  type Arrow = { r: number; c: number; dir: Dir }
-  type TempleTarget = { side: Branch; index: number; dir: Dir }
-  const selected = selectedColor && myExplorers ? myExplorers[selectedColor] : undefined
-  const isAnimating = !!animGhost
+  const selected = selectedColor ? explorers[selectedColor] : undefined
 
-  // Safety check for selected explorer
-  if (selectedColor && myExplorers && !myExplorers[selectedColor]) {
-    // Explorer no longer exists, clear selection
-    setSelectedColor(null)
-  }
-
-  const arrows: Arrow[] = useMemo(() => {
-    if (isAnimating) return []
-    const out: Arrow[] = []
-    if (!selectedColor || myMoves <= 0 || !selected) return out
+  const arrows = useMemo(() => {
+    if (isAnimating || !selectedColor || myMoves <= 0 || !selected) return []
+    const out: { r: number; c: number; dir: Branch }[] = []
 
     if (selected.onEdge) {
       if (!canEnterFromEdge(selected)) return out
       const { side, index } = selected.onEdge
-      let r = -1, c = -1
-      if (side === "W") { r = index; c = 0 }
-      else if (side === "S") { r = 5; c = index }
-      else if (side === "E") { r = index; c = 5 }
-      else { r = 0; c = index }
-      const tid = board[r][c]
-      if (tid === -1) return out
-      const meta = (tilesMeta as any)[String(tid)]
-      if (!meta?.branches?.includes(side)) return out
-      if (occupiedByOther(r, c)) return out
-      out.push({ r, c, dir: opp(side) })
-      return out
+      const r = side === "W" ? index : side === "S" ? 5 : side === "E" ? index : 0
+      const c = side === "W" ? 0 : side === "S" ? index : side === "E" ? 5 : index
+      return [{ r, c, dir: opp(side) }]
     }
 
     if (selected.onBoard) {
-      const { r, c, entry } = selected.onBoard
+      const { r, c } = selected.onBoard
       const tid = board[r][c]
-      if (tid === -1) return out
-      const meta = (tilesMeta as any)[String(tid)]
+      if (tid <= 0) return out
+      const meta = getMeta(tid)
       if (!meta?.branches) return out
-      const exits = meta.branches
 
-      for (const dir of exits) {
-        let nr = r, nc = c
-        if (dir === "N") nr = r - 1
-        if (dir === "S") nr = r + 1
-        if (dir === "E") nc = c + 1
-        if (dir === "W") nc = c - 1
-        if (nr >= 0 && nr < 6 && nc >= 0 && nc < 6) {
-          const ntid = board[nr][nc]
-          if (ntid === -1) continue
-          const nmeta = (tilesMeta as any)[String(ntid)]
-          if (!nmeta?.branches?.includes(opp(dir))) continue
-          if (occupiedByOther(nr, nc, selectedColor || undefined)) continue
-          out.push({ r: nr, c: nc, dir })
-        }
+      for (const dir of meta.branches) {
+        const nr = dir === "N" ? r - 1 : dir === "S" ? r + 1 : r
+        const nc = dir === "E" ? c + 1 : dir === "W" ? c - 1 : c
+        if (nr < 0 || nr > 5 || nc < 0 || nc > 5) continue
+        const ntid = board[nr][nc]
+        if (ntid <= 0) continue
+        if (!getMeta(ntid)?.branches?.includes(opp(dir))) continue
+        if (occupiedByOther(nr, nc, selectedColor)) continue
+        out.push({ r: nr, c: nc, dir })
       }
     }
-
     return out
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    isAnimating,
-    selectedColor,
-    selected?.onBoard?.r,
-    selected?.onBoard?.c,
-    selected?.onBoard?.entry,
-    selected?.onEdge?.side,
-    selected?.onEdge?.index,
-    board,
-    myMoves,
-    myExplorers,
-    tilesMeta,
-  ])
+  }, [isAnimating, selectedColor, selected, myMoves, board, tilesMeta, tileOverrides, explorers])
 
-  // Set panah → dir lookup biar cell click bisa buka confirm
   const arrowsMap = useMemo(() => {
-    const m = new Map<string, Dir>()
+    const m = new Map<string, Branch>()
     for (const a of arrows) m.set(`${a.r},${a.c}`, a.dir)
     return m
   }, [arrows])
 
-  // Temple target (tidak diblok oleh kemenangan pemain lain; hanya kalau SAYA sudah win temple itu, dan warna match)
-  const templeTargets: TempleTarget[] = useMemo(() => {
-    if (isAnimating) return []
-    const t: TempleTarget[] = []
-    if (!selectedColor || !selected?.onBoard || myMoves <= 0) return t
-    const { r, c, entry } = selected.onBoard
+  // Eligible temple targets for the currently selected explorer
+  const templeTargets = useMemo(() => {
+    if (isAnimating || !selectedColor || !selected?.onBoard || myMoves <= 0) return []
+    if (mode === "advanced" && !checkpointsReached?.[selectedColor]) return []
+
+    const { r, c } = selected.onBoard
     const tid = board[r][c]
-    if (tid === -1) return t
-    const meta = (tilesMeta as any)[String(tid)]
-    const exits = (meta?.branches || []).filter((b: Branch) => b !== entry)
+    if (tid <= 0) return []
+    const meta = getMeta(tid)
+    if (!meta) return []
 
-    for (const dir of exits) {
+    const result: TempleConfig[] = []
+    for (const dir of meta.branches) {
       if (dir === "N" && r === 0) {
-        const temple = findTemple("N", c)
-        const winMine = winByMe.get(`N:${c}`) // kalau saya sudah win, jangan highlight
-        if (!winMine && temple?.color === selectedColor) t.push({ side: "N", index: c, dir })
+        const t = findEdgeTemple("N", c)
+        if (t && t.color === selectedColor && !winByMe.get(`N:${c}`) && myMoves >= (mode === "advanced" ? t.entryCost ?? 1 : 1)) {
+          result.push(t)
+        }
+      } else if (dir === "E" && c === 5) {
+        const t = findEdgeTemple("E", r)
+        if (t && t.color === selectedColor && !winByMe.get(`E:${r}`) && myMoves >= (mode === "advanced" ? t.entryCost ?? 1 : 1)) {
+          result.push(t)
+        }
       }
-      if (dir === "E" && c === 5) {
-        const temple = findTemple("E", r)
-        const winMine = winByMe.get(`E:${r}`)
-        if (!winMine && temple?.color === selectedColor) t.push({ side: "E", index: r, dir })
+      const nr = dir === "N" ? r - 1 : dir === "S" ? r + 1 : r
+      const nc = dir === "E" ? c + 1 : dir === "W" ? c - 1 : c
+      const interior = interiorTempleMap.get(`${nr},${nc}`)
+      if (
+        interior &&
+        interior.color === selectedColor &&
+        !winByMe.get(`cell:${nr},${nc}`) &&
+        myMoves >= (mode === "advanced" ? interior.entryCost ?? 1 : 1)
+      ) {
+        result.push(interior)
       }
     }
-    return t
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    isAnimating,
-    selectedColor,
-    selected?.onBoard?.r,
-    selected?.onBoard?.c,
-    selected?.onBoard?.entry,
-    board,
-    myMoves,
-    templeWins, // kalau saya baru win, targets berubah
-  ])
+    return result
+  }, [isAnimating, selectedColor, selected, myMoves, mode, checkpointsReached, board, tilesMeta, tileOverrides, temples, winByMe])
 
-  // Calculate cell center using percentage positioning (responsive)
-  const getCellCenter = (row: number, col: number) => {
-    // Each cell is 12.5% of the total width/height (1/8)
-    // Center of cell at (row, col) is at (col * 12.5% + 6.25%, row * 12.5% + 6.25%)
-    const cellSizePercent = 100 / 8 // 12.5%
-    const centerOffset = cellSizePercent / 2 // 6.25%
-    return {
-      left: `${col * cellSizePercent + centerOffset}%`,
-      top: `${row * cellSizePercent + centerOffset}%`
-    }
-  }
-
-// Ensure myExplorers is always an object to prevent rendering issues
-myExplorers = myExplorers || {}
-
-const isFinished = !myExplorers || Object.keys(myExplorers).length === 0
+  const getCellCenter = (row: number, col: number) => ({
+    left: `${col * 12.5 + 6.25}%`,
+    top: `${row * 12.5 + 6.25}%`,
+  })
 
   const handleCellClick = (r6: number, c6: number) => {
     if (isFinished) return
-    // PRIORITAS: kalau lagi memilih explorer → klik cell tujuan buat gerak
     if (selectedColor && myMoves > 0) {
-      const k = `${r6},${c6}`
-      const dir = arrowsMap.get(k)
+      const dir = arrowsMap.get(`${r6},${c6}`)
       if (dir) {
-        const now = Date.now()
-        const kKey = `${selectedColor}-${r6},${c6}`
-
-        if (lastClick && lastClick.key === kKey && now - lastClick.t < 300) {
-          // 🚀 Double click cepat → langsung gerak explorer ke arah dir
-          onMoveOne(selectedColor, dir)
-          setLastClick(null)
-        } else {
-          // 👆 Single click → set timer dulu buat bedain dari double click
-          setLastClick({ key: kKey, t: now })
-          setTimeout(() => {
-            // kalau setelah 300ms gak ada klik kedua, baru munculin confirm modal
-            if (
-              !lastClick ||
-              lastClick.key !== kKey ||
-              Date.now() - lastClick.t >= 300
-            ) {
-              onMoveOne(selectedColor, dir)
-            }
-          }, 310)
-        }
+        onMoveOne(selectedColor, dir)
         return
       }
     }
-
-    // kalau nggak sedang gerak, baru urusan place tile
-    if (!canPlace) return
-    const tileId = board[r6][c6]
-    if (tileId !== -1) return
-    const isPreviewHere =
-      !!canPlace &&
-      !!previewTileId &&
-      !!previewAt &&
-      previewAt.r === r6 &&
-      previewAt.c === c6 &&
-      tileId === -1
-    if (isPreviewHere) {
-      setConfirmPlace({ r: r6, c: c6 })
-    } else {
-      onPreview?.(r6, c6)
-    }
+    if (!canPlace || board[r6][c6] !== -1) return
+    const isPreviewHere = previewTileId && previewAt?.r === r6 && previewAt?.c === c6
+    if (isPreviewHere) setConfirmPlace({ r: r6, c: c6 })
+    else onPreview?.(r6, c6)
   }
 
   return (
-    <div
-      style={getBoardContainerStyle()}
-      onClick={() => setSelectedColor(null)}
-    >
-      <style dangerouslySetInnerHTML={{ __html: `${ANIMATION_CONFIG.CONFIRM_BLINK_KEYFRAMES}` }} />
+    <div style={getBoardContainerStyle()} onClick={() => setSelectedColor(null)}>
+      <style dangerouslySetInnerHTML={{ __html: ANIMATION_CONFIG.CONFIRM_BLINK_KEYFRAMES }} />
 
       {Array.from({ length: 8 }).map((_, r) =>
         Array.from({ length: 8 }).map((_, c) => {
-          // CORNERS (r=0,c=0; r=0,c=7; r=7,c=0; r=7,c=7) - empty
-          if ((r === 0 || r === 7) && (c === 0 || c === 7))
+          if ((r === 0 || r === 7) && (c === 0 || c === 7)) {
             return <div key={`corner-${r}-${c}`} style={{ width: "100%", height: "100%" }} />
+          }
 
-          // TOP temples (N) - r=0, c=1-6
-          if (r === 0 && c >= 1 && c <= 6) {
-            const t = findTemple("N", c - 1)
-            const winMine = winByMe.get(`N:${c - 1}`)
+          // Top (N) and Right (E) edge temples
+          if ((r === 0 && c >= 1 && c <= 6) || (c === 7 && r >= 1 && r <= 6)) {
+            const side: Branch = r === 0 ? "N" : "E"
+            const idxVal = r === 0 ? c - 1 : r - 1
+            const t = findEdgeTemple(side, idxVal)
+            const winMine = winByMe.get(`${side}:${idxVal}`)
             const color = winMine ? winMine.color : t?.color
-            const idx = color ? colorIdx(color) : 0
-            const showHighlight =
-              selectedColor &&
-              !winMine &&
-              templeTargets.some((tt) => tt.side === "N" && tt.index === c - 1)
+            const cIdx = color ? colorIdx(color) : 0
+            const suffix = side === "N" ? "top" : "side"
+            const showHighlight = !!selectedColor && !winMine && templeTargets.some((tt) => tt.side === side && tt.index === idxVal)
 
             return (
-              <div key={`top-${c}`} style={{ width: "100%", height: "100%", position: "relative" }}>
+              <div key={`${side}-${idxVal}`} style={{ width: "100%", height: "100%", position: "relative" }}>
                 {t && showHighlight && (
                   <img src="/highlight.gif" alt="Temple highlight" style={getHighlightBottomCenterStyle()} />
                 )}
-
-                {t && winMine && (
+                {t && (
                   <img
-                    src={`/temples/win_${idx}_top.svg`}
-                    alt={`Temple win ${color}`}
-                    style={{ position: "absolute", inset: 4, width: "calc(100% - 8px)", height: "calc(100% - 8px)", objectFit: "contain", zIndex: 5 }}
-                  />
-                )}
-
-                {t && !winMine && (
-                  <img
-                    src={`/temples/temples_${idx}_top.svg`}
+                    src={`/temples/${winMine ? "win" : "temples"}_${cIdx}_${suffix}.svg`}
                     alt={`Temple ${color}`}
                     onClick={(e) => {
-                      if (!showHighlight || isFinished) return
+                      if (!showHighlight || isFinished || !selectedColor || isAnimating) return
                       e.stopPropagation()
-                      if (!selectedColor || isAnimating) return
-                      onEnterTemple(selectedColor, "N", c - 1)
+                      onEnterTemple(selectedColor, t)
                     }}
-                    style={{ position: "absolute", inset: 4, width: "calc(100% - 8px)", height: "calc(100% - 8px)", objectFit: "contain", zIndex: 5, cursor: showHighlight ? "pointer" : "default" }}
+                    style={{
+                      position: "absolute",
+                      inset: 4,
+                      width: "calc(100% - 8px)",
+                      height: "calc(100% - 8px)",
+                      objectFit: "contain",
+                      zIndex: 5,
+                      cursor: showHighlight ? "pointer" : "default",
+                    }}
                   />
                 )}
               </div>
             )
           }
 
-          // RIGHT temples (E)
-          if (c === 7 && r >= 1 && r <= 6) {
-            const t = findTemple("E", r - 1)
-            const winMine = winByMe.get(`E:${r - 1}`)
-            const color = winMine ? winMine.color : t?.color
-            const idx = color ? colorIdx(color) : 0
-            const showHighlight =
-              selectedColor &&
-              !winMine &&
-              templeTargets.some((tt) => tt.side === "E" && tt.index === r - 1)
-
-            return (
-              <div key={`right-${r}`} style={{ width: "100%", height: "100%", position: "relative" }}>
-                {t && showHighlight && (
-                  <img src="/highlight.gif" alt="Temple highlight" style={getHighlightBottomCenterStyle()} />
-                )}
-
-                {t && winMine && (
-                  <img
-                    src={`/temples/win_${idx}_side.svg`}
-                    alt={`Temple win ${color}`}
-                    style={{ position: "absolute", inset: 4, width: "calc(100% - 8px)", height: "calc(100% - 8px)", objectFit: "contain", zIndex: 5 }}
-                  />
-                )}
-
-                {t && !winMine && (
-                  <img
-                    src={`/temples/temples_${idx}_side.svg`}
-                    alt={`Temple ${color}`}
-                    onClick={(e) => {
-                      if (!showHighlight || isFinished) return
-                      e.stopPropagation()
-                      if (!selectedColor || isAnimating) return
-                      onEnterTemple(selectedColor, "E", r - 1)
-                    }}
-                    style={{ position: "absolute", inset: 4, width: "calc(100% - 8px)", height: "calc(100% - 8px)", objectFit: "contain", zIndex: 5, cursor: showHighlight ? "pointer" : "default" }}
-                  />
-                )}
-              </div>
-            )
-          }
-
-          // LEFT edge explorers (W)
-          if (c === 0 && r >= 1 && r <= 6) {
-            const ex = edgeExplorerAt("W", r - 1)
-            if (!ex) return <div key={`left-${r}`} style={{ width: "100%", height: "100%" }} />
-            const idx = colorIdx(ex.color)
+          // Left (W) and Bottom (S) edge explorers
+          if ((c === 0 && r >= 1 && r <= 6) || (r === 7 && c >= 1 && c <= 6)) {
+            const side: Branch = c === 0 ? "W" : "S"
+            const idxVal = c === 0 ? r - 1 : c - 1
+            const ex = edgeExplorerAt(side, idxVal)
+            if (!ex) return <div key={`edge-${side}-${idxVal}`} style={{ width: "100%", height: "100%" }} />
+            const cIdx = colorIdx(ex.color)
             const highlighted = canEnterFromEdge(ex) && myMoves > 0
             const isSelected = selectedColor === ex.color
             return (
-              <div key={`left-${r}`} style={{ width: "100%", height: "100%", position: "relative" }}>
+              <div key={`edge-${side}-${idxVal}`} style={{ width: "100%", height: "100%", position: "relative" }}>
                 {highlighted && isSelected && (
                   <img src="/highlight.gif" alt="highlight" style={getHighlightBottomCenterStyle()} />
                 )}
                 {!isAnimating && (
                   <img
-                    src={`/explorers/explorers_${idx}${ex.frame && ex.frame > 0 ? `_${ex.frame}` : ""}.svg`}
+                    src={`/explorers/explorers_${cIdx}${ex.frame && ex.frame > 0 ? `_${ex.frame}` : ""}.svg`}
                     alt={`${ex.color} explorer`}
                     onClick={(e) => {
                       e.stopPropagation()
                       if (!myMoves || !highlighted || isFinished) return
                       setSelectedColor(isSelected ? null : ex.color)
                     }}
-                    style={{ position: "absolute", inset: 4, width: "calc(100% - 8px)", height: "calc(100% - 8px)", objectFit: "contain", transform: "scale(0.85)", transformOrigin: "center", zIndex: 5, cursor: highlighted ? "pointer" : "default" }}
-                  />
-                )}
-              </div>
-            )
-          }
-
-          // BOTTOM edge explorers (S)
-          if (r === 7 && c >= 1 && c <= 6) {
-            const ex = edgeExplorerAt("S", c - 1)
-            if (!ex) return <div key={`bottom-${c}`} style={{ width: "100%", height: "100%" }} />
-            const idx = colorIdx(ex.color)
-            const highlighted = canEnterFromEdge(ex) && myMoves > 0
-            const isSelected = selectedColor === ex.color
-            return (
-              <div key={`bottom-${c}`} style={{ width: "100%", height: "100%", position: "relative" }}>
-                {highlighted && isSelected && (
-                  <img src="/highlight.gif" alt="highlight" style={getHighlightBottomCenterStyle()} />
-                )}
-                {!isAnimating && (
-                  <img
-                    src={`/explorers/explorers_${idx}${ex.frame && ex.frame > 0 ? `_${ex.frame}` : ""}.svg`}
-                    alt={`${ex.color} explorer`}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      if (!myMoves || !highlighted || isFinished) return
-                      setSelectedColor(isSelected ? null : ex.color)
+                    style={{
+                      position: "absolute",
+                      inset: 4,
+                      width: "calc(100% - 8px)",
+                      height: "calc(100% - 8px)",
+                      objectFit: "contain",
+                      transform: "scale(0.85)",
+                      transformOrigin: "center",
+                      zIndex: 5,
+                      cursor: highlighted ? "pointer" : "default",
                     }}
-                    style={{ position: "absolute", inset: 4, width: "calc(100% - 8px)", height: "calc(100% - 8px)", objectFit: "contain", transform: "scale(0.85)", transformOrigin: "center", zIndex: 5, cursor: highlighted ? "pointer" : "default" }}
                   />
                 )}
               </div>
             )
           }
 
-          // playable cells
-          const r6 = r - 1, c6 = c - 1
+          // 6x6 playable grid
+          const r6 = r - 1
+          const c6 = c - 1
           const tileId = board[r6][c6]
-          const reward = tileId !== -1 ? rewards[tileId] || [] : []
-          const isPreviewHere =
-            !!canPlace &&
-            !!previewTileId &&
-            !!previewAt &&
-            previewAt.r === r6 &&
-            previewAt.c === c6 &&
-            tileId === -1
-          const imgId = tileId !== -1 ? (tilesMeta as any)[String(tileId)]?.image ?? tileId : null
-          const previewImgId = previewTileId != null ? (tilesMeta as any)[String(previewTileId)]?.image ?? previewTileId : null
+          const reward = tileId > 0 ? rewards[tileId] || [] : []
+          const isPreviewHere = !!canPlace && !!previewTileId && previewAt?.r === r6 && previewAt?.c === c6 && tileId === -1
+          const imgId = tileId > 0 ? getMeta(tileId)?.image ?? tileId : null
+          const previewImgId = previewTileId != null ? getMeta(previewTileId)?.image ?? previewTileId : null
+          const interiorTemple = interiorTempleMap.get(`${r6},${c6}`)
+          const interiorWin = interiorTemple ? winByMe.get(`cell:${r6},${c6}`) : undefined
+          const canEnterInterior =
+            !!interiorTemple &&
+            !!selectedColor &&
+            !interiorWin &&
+            templeTargets.some((tt) => tt.r === r6 && tt.c === c6)
 
           return (
             <BoardCell
@@ -510,8 +352,24 @@ const isFinished = !myExplorers || Object.keys(myExplorers).length === 0
               c6={c6}
               tileId={tileId}
               reward={reward}
+              isCollectedReward={tileId > 0 ? !!collectedTiles?.[tileId] : false}
+              checkpoint={checkpointMap.get(`${r6},${c6}`)}
+              checkpointDone={
+                checkpointMap.get(`${r6},${c6}`)
+                  ? !!checkpointsReached?.[checkpointMap.get(`${r6},${c6}`)!.color]
+                  : false
+              }
+              interiorTemple={interiorTemple}
+              interiorTempleWin={interiorWin}
+              templeRevealed={interiorTemple ? !!revealedTemples?.[interiorTemple.color] : false}
+              canEnterInteriorTemple={canEnterInterior}
+              onEnterInteriorTemple={() => {
+                if (interiorTemple && selectedColor && !isAnimating && !isFinished) {
+                  onEnterTemple(selectedColor, interiorTemple)
+                }
+              }}
               isPreviewHere={isPreviewHere}
-              previewTileId={previewTileId}
+              previewTileId={previewTileId ?? null}
               previewImgId={previewImgId}
               previewReward={previewTileId ? rewards[previewTileId] || null : null}
               imgId={imgId}
@@ -519,7 +377,7 @@ const isFinished = !myExplorers || Object.keys(myExplorers).length === 0
               selectedColor={selectedColor}
               setSelectedColor={setSelectedColor}
               myMoves={myMoves}
-              myExplorers={myExplorers}
+              myExplorers={explorers}
               arrowsMap={arrowsMap}
               highlightBottomCenterStyle={getHighlightBottomCenterStyle()}
               canStep={myMoves > 0}
@@ -531,45 +389,29 @@ const isFinished = !myExplorers || Object.keys(myExplorers).length === 0
         })
       )}
 
-      {/* ARROWS */}
+      {/* Movement Arrows */}
       {selectedColor &&
         !isAnimating &&
-        arrows.length > 0 &&
+        selected &&
         arrows.map((a, i) => {
-          // a.r, a.c are target board coordinates (0-5)
-          // Convert to 8x8 grid coordinates (1-6)
-          const targetRow = a.r + 1
-          const targetCol = a.c + 1
-
-          // Get origin position (where explorer currently is)
-          let originRow = -1, originCol = -1
+          let originRow = -1
+          let originCol = -1
           if (selected.onEdge) {
-            // Explorer is on edge, calculate entry position
             const { side, index } = selected.onEdge
             if (side === "W") { originRow = index + 1; originCol = 0 }
             else if (side === "S") { originRow = 7; originCol = index + 1 }
             else if (side === "E") { originRow = index + 1; originCol = 7 }
             else { originRow = 0; originCol = index + 1 }
           } else if (selected.onBoard) {
-            // Explorer is on board
             originRow = selected.onBoard.r + 1
             originCol = selected.onBoard.c + 1
           }
+          if (originRow === -1) return null
 
-          if (originRow === -1 || originCol === -1) return null
-
-          // Position arrow midway between origin and target
-          const originCenter = getCellCenter(originRow, originCol)
-          const targetCenter = getCellCenter(targetRow, targetCol)
-
-          // Parse percentages and calculate midpoint
-          const originLeft = parseFloat(originCenter.left) / 100
-          const originTop = parseFloat(originCenter.top) / 100
-          const targetLeft = parseFloat(targetCenter.left) / 100
-          const targetTop = parseFloat(targetCenter.top) / 100
-
-          const midLeft = (originLeft + targetLeft) / 2
-          const midTop = (originTop + targetTop) / 2
+          const oC = getCellCenter(originRow, originCol)
+          const tC = getCellCenter(a.r + 1, a.c + 1)
+          const midLeft = (parseFloat(oC.left) + parseFloat(tC.left)) / 2
+          const midTop = (parseFloat(oC.top) + parseFloat(tC.top)) / 2
 
           return (
             <img
@@ -578,13 +420,12 @@ const isFinished = !myExplorers || Object.keys(myExplorers).length === 0
               alt={`arrow ${dirToName(a.dir)}`}
               onClick={(e) => {
                 e.stopPropagation()
-                if (isFinished) return
-                onMoveOne(selectedColor, a.dir)
+                if (!isFinished) onMoveOne(selectedColor, a.dir)
               }}
               style={{
                 position: "absolute",
-                left: `${midLeft * 100}%`,
-                top: `${midTop * 100}%`,
+                left: `${midLeft}%`,
+                top: `${midTop}%`,
                 width: ARROW_SIZE,
                 height: ARROW_SIZE,
                 transform: "translate(-50%, -50%)",
@@ -596,35 +437,20 @@ const isFinished = !myExplorers || Object.keys(myExplorers).length === 0
           )
         })}
 
-      {/* GHOST anim */}
+      {/* Ghost movement animation */}
       {animGhost &&
         (() => {
           const idx = colorIdx(animGhost.color)
-
-          // Calculate smooth interpolation based on stage
-          let t = 0
-          if (animGhost.stage === 0) {
-            t = 0 // At source tile
-          } else if (animGhost.stage <= 12) {
-            // Stages 1-12: Moving from source to target (12 stages for smooth movement)
-            t = (animGhost.stage - 0) / 12
-          } else {
-            // Stages 13-14: At target tile
-            t = 1
-          }
-
-          // animGhost.from8 and to8 are already 8x8 grid coordinates
-          const currentRow = animGhost.from8.r + (animGhost.to8.r - animGhost.from8.r) * t
-          const currentCol = animGhost.from8.c + (animGhost.to8.c - animGhost.from8.c) * t
-          const center = getCellCenter(currentRow, currentCol)
-
-          // Frame selection based on stage
+          const t = animGhost.stage === 0 ? 0 : animGhost.stage <= 12 ? animGhost.stage / 12 : 1
+          const curR = animGhost.from8.r + (animGhost.to8.r - animGhost.from8.r) * t
+          const curC = animGhost.from8.c + (animGhost.to8.c - animGhost.from8.c) * t
+          const center = getCellCenter(curR, curC)
           const src =
             animGhost.stage === 0
-              ? `/explorers/explorers_${idx}_1.svg`  // Frame 1 (source)
+              ? `/explorers/explorers_${idx}_1.svg`
               : animGhost.stage <= 12
-              ? `/explorers/explorers_${idx}_2.svg`  // Frame 2 (moving)
-              : `/explorers/explorers_${idx}.svg`     // Frame 1 (target)
+              ? `/explorers/explorers_${idx}_2.svg`
+              : `/explorers/explorers_${idx}.svg`
 
           return (
             <img
@@ -635,10 +461,9 @@ const isFinished = !myExplorers || Object.keys(myExplorers).length === 0
                 position: "absolute",
                 left: center.left,
                 top: center.top,
-                width: "12.5%", // One cell width
-                height: "12.5%", // One cell height
+                width: "12.5%",
+                height: "12.5%",
                 transform: "translate(-50%, -50%) scale(0.85)",
-                transformOrigin: "center",
                 objectFit: "contain",
                 zIndex: 10,
                 pointerEvents: "none",
@@ -651,7 +476,10 @@ const isFinished = !myExplorers || Object.keys(myExplorers).length === 0
         <Modal>
           <p>Place tile here?</p>
           <ModalButtons
-            onYes={doPlace}
+            onYes={() => {
+              onPlace(confirmPlace.r, confirmPlace.c)
+              setConfirmPlace(null)
+            }}
             onCancel={() => setConfirmPlace(null)}
           />
         </Modal>
