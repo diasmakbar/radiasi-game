@@ -38,6 +38,16 @@ export default function ShopModal({ isOpen, onClose, game, me, players, gameId }
   const sabotageCost = getShopCost("sabotage", mode, me)
 
   const canModifyCurrentTile = game.status === "playing" && game.currentTile > 0 && !me.actedForRound
+  const rotateBlockReason =
+    game.status !== "playing"
+      ? "Game is not in progress."
+      : game.currentTile <= 0
+      ? "No current tile yet — wait for the tile to be generated."
+      : me.actedForRound
+      ? "You already placed or discarded this round's tile."
+      : !canAfford(me, rotateCost)
+      ? `Not enough moves (need ${rotateCost.amount}, you have ${me.moves}).`
+      : null
   const discarded = me.discardedTiles || []
 
   const toggleSelfColor = (c: ExplorerColor) => {
@@ -84,6 +94,7 @@ export default function ShopModal({ isOpen, onClose, game, me, players, gameId }
             <button
               type="button"
               disabled={!canModifyCurrentTile || !canAfford(me, rotateCost)}
+              title={rotateBlockReason || undefined}
               onClick={async () => {
                 await buyRotateTile(game, me, gameId)
                 resetAndClose()
@@ -93,6 +104,9 @@ export default function ShopModal({ isOpen, onClose, game, me, players, gameId }
               <span>Rotate Current Tile (90° CW)</span>
               <strong>{rotateCost.amount} moves</strong>
             </button>
+            {rotateBlockReason && (
+              <div style={{ fontSize: 12, color: "#b45309", marginTop: -4 }}>{rotateBlockReason}</div>
+            )}
 
             <button
               type="button"
