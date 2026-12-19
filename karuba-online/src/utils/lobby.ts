@@ -13,8 +13,6 @@ import type {
 } from "../lib/types"
 import { auth, authReady, db, get, ref, set, update } from "../firebase"
 
-await authReady
-
 const COLORS: ExplorerColor[] = ["red", "blue", "yellow", "brown"]
 
 function shuffle<T>(arr: T[]): T[] {
