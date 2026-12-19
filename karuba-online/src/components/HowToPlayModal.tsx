@@ -82,7 +82,13 @@ const PAGES: GuidePage[] = [
     body: (
       <ul style={ulStyle}>
         <li>
-          <strong>Rotate Tile / Reuse Discarded:</strong> Spend moves (cost escalates each use in the same match).
+          <strong>Rotate Current Generated Tile:</strong> Rotate this round's generated tile 90° CW before placing it (spend moves; cost escalates each use).
+        </li>
+        <li>
+          <strong>Rotate Placed Tile:</strong> Rotate a tile already placed on your board 90° CW (spend moves; cost escalates each use).
+        </li>
+        <li>
+          <strong>Reuse Discarded:</strong> Spend moves to place a previously discarded tile (cost escalates each use).
         </li>
         <li>
           <strong>Wild Tile:</strong> Spend points to turn the current tile into any of the 11 path shapes.

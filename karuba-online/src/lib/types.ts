@@ -99,7 +99,7 @@ export interface Player {
   checkpointsReached?: Record<ExplorerColor, boolean>
   revealedTemples?: Record<ExplorerColor, boolean>
   templesOverride?: TempleConfig[]
-  shopUses?: { rotate?: number; reuse?: number }
+  shopUses?: { rotate?: number; reuse?: number; rotatePlaced?: number }
   swapCooldownUntilRound?: number
   pendingSabotage?: PendingSabotage | null
   alertMessage?: { text: string; at: number } | null

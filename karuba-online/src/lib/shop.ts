@@ -10,7 +10,7 @@ import type {
   TileMeta,
 } from "./types"
 
-export type ShopAction = "rotate" | "reuse" | "wild" | "swap" | "sabotage"
+export type ShopAction = "rotate" | "reuse" | "rotatePlaced" | "wild" | "swap" | "sabotage"
 
 export interface ShopCost {
   currency: "moves" | "score"
@@ -23,6 +23,8 @@ export function getShopCost(action: ShopAction, mode: GameMode = "beginner", pla
   switch (action) {
     case "rotate":
       return { currency: "moves", amount: (isAdv ? 2 : 1) + (uses.rotate || 0) }
+    case "rotatePlaced":
+      return { currency: "moves", amount: (isAdv ? 3 : 2) + (uses.rotatePlaced || 0) }
     case "reuse":
       return { currency: "moves", amount: (isAdv ? 3 : 2) + (uses.reuse || 0) * 2 }
     case "wild":
@@ -60,6 +62,29 @@ export async function buyRotateTile(game: Game, me: Player, gameId: string): Pro
     ...spendFields(me, cost),
     [`tileOverrides/${game.currentTile}`]: rotated,
     "shopUses/rotate": (me.shopUses?.rotate || 0) + 1,
+  })
+}
+
+/** Rotate a tile that is already placed on the player's board 90° clockwise. */
+export async function buyRotatePlacedTile(
+  game: Game,
+  me: Player,
+  gameId: string,
+  r: number,
+  c: number
+): Promise<void> {
+  if (game.status !== "playing") return
+  const tileId = me.board?.[r]?.[c]
+  if (!tileId || tileId <= 0) return
+  const cost = getShopCost("rotatePlaced", game.mode || "beginner", me)
+  if (!canAfford(me, cost)) return
+  const base = getEffectiveTileMeta(game, me, tileId)
+  if (!base) return
+  const rotated = rotateTileMeta(base)
+  await update(ref(db, `games/karuba/${gameId}/players/${me.id}`), {
+    ...spendFields(me, cost),
+    [`tileOverrides/${tileId}`]: rotated,
+    "shopUses/rotatePlaced": (me.shopUses?.rotatePlaced || 0) + 1,
   })
 }
 

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ALL_TILE_VARIANTS } from "../lib/deck"
 import {
+  buyRotatePlacedTile,
   buyRotateTile,
   buyReuseTile,
   buySabotage,
@@ -21,7 +22,7 @@ interface ShopModalProps {
 }
 
 export default function ShopModal({ isOpen, onClose, game, me, players, gameId }: ShopModalProps) {
-  const [subView, setSubView] = useState<"menu" | "reuse" | "wild" | "swap" | "sabotage">("menu")
+  const [subView, setSubView] = useState<"menu" | "reuse" | "rotatePlaced" | "wild" | "swap" | "sabotage">("menu")
   const [swapTargetId, setSwapTargetId] = useState<string>(me.id)
   const [swapKind, setSwapKind] = useState<"explorers" | "temples">("explorers")
   const [selfColors, setSelfColors] = useState<ExplorerColor[]>([])
@@ -32,6 +33,7 @@ export default function ShopModal({ isOpen, onClose, game, me, players, gameId }
   const mode = game.mode || "beginner"
   const opponents = Object.values(players).filter((p) => p.id !== me.id)
   const rotateCost = getShopCost("rotate", mode, me)
+  const rotatePlacedCost = getShopCost("rotatePlaced", mode, me)
   const reuseCost = getShopCost("reuse", mode, me)
   const wildCost = getShopCost("wild", mode, me)
   const swapCost = getShopCost("swap", mode, me)
@@ -49,6 +51,12 @@ export default function ShopModal({ isOpen, onClose, game, me, players, gameId }
       ? `Not enough moves (need ${rotateCost.amount}, you have ${me.moves}).`
       : null
   const discarded = me.discardedTiles || []
+  const placedTiles: { r: number; c: number; tid: number }[] = []
+  ;(me.board || []).forEach((row, r) =>
+    row.forEach((tid, c) => {
+      if (tid > 0) placedTiles.push({ r, c, tid })
+    })
+  )
 
   const toggleSelfColor = (c: ExplorerColor) => {
     setSelfColors((prev) => {
@@ -101,12 +109,22 @@ export default function ShopModal({ isOpen, onClose, game, me, players, gameId }
               }}
               style={rowBtnStyle}
             >
-              <span>Rotate Current Tile (90° CW)</span>
+              <span>Rotate Current Generated Tile (90° CW)</span>
               <strong>{rotateCost.amount} moves</strong>
             </button>
             {rotateBlockReason && (
               <div style={{ fontSize: 12, color: "#b45309", marginTop: -4 }}>{rotateBlockReason}</div>
             )}
+
+            <button
+              type="button"
+              disabled={placedTiles.length === 0 || !canAfford(me, rotatePlacedCost)}
+              onClick={() => setSubView("rotatePlaced")}
+              style={rowBtnStyle}
+            >
+              <span>Rotate Placed Tile (90° CW)</span>
+              <strong>{rotatePlacedCost.amount} moves</strong>
+            </button>
 
             <button
               type="button"
@@ -150,6 +168,33 @@ export default function ShopModal({ isOpen, onClose, game, me, players, gameId }
               <span>Sabotage (-2 Moves)</span>
               <strong>{sabotageCost.amount} pts</strong>
             </button>
+          </div>
+        )}
+
+        {subView === "rotatePlaced" && (
+          <div>
+            <p style={{ fontSize: 13, marginTop: 0 }}>Pick a tile already placed on your board to rotate 90° CW:</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+              {placedTiles.map(({ r, c, tid }) => {
+                const img = me.tileOverrides?.[tid]?.image ?? game.tilesMeta?.[String(tid)]?.image ?? tid
+                return (
+                  <button
+                    key={`${r}-${c}-${tid}`}
+                    type="button"
+                    title={`Row ${r + 1}, Col ${c + 1}`}
+                    onClick={async () => {
+                      await buyRotatePlacedTile(game, me, gameId, r, c)
+                      resetAndClose()
+                    }}
+                    style={{ padding: 4, border: "1px solid #cbd5e1", borderRadius: 8, background: "#f8fafc", cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}
+                  >
+                    <img src={`/tiles/${img}.webp`} alt={`Tile ${tid}`} width={44} height={44} />
+                    <span style={{ fontSize: 10, color: "#64748b" }}>R{r + 1}C{c + 1}</span>
+                  </button>
+                )
+              })}
+            </div>
+            <button type="button" onClick={() => setSubView("menu")}>Back</button>
           </div>
         )}
 
