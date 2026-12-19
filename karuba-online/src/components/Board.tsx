@@ -156,11 +156,10 @@ export default function Board({
     if (selected.onBoard) {
       const { r, c } = selected.onBoard
       const tid = board[r][c]
-      if (tid <= 0) return out
-      const meta = getMeta(tid)
-      if (!meta?.branches) return out
+      // If tid === -1 (Advanced mode starting cell), all 4 exits are open to reach adjacent connected tiles
+      const exits: Branch[] = tid > 0 ? getMeta(tid)?.branches || [] : tid === -1 ? ["N", "E", "S", "W"] : []
 
-      for (const dir of meta.branches) {
+      for (const dir of exits) {
         const nr = dir === "N" ? r - 1 : dir === "S" ? r + 1 : r
         const nc = dir === "E" ? c + 1 : dir === "W" ? c - 1 : c
         if (nr < 0 || nr > 5 || nc < 0 || nc > 5) continue

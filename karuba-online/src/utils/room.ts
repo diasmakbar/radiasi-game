@@ -297,9 +297,11 @@ export const validateInternalMove = (
   color: ExplorerColor
 ) => {
   const tid = board[r][c]
-  if (tid <= 0) return null
-  const meta = getEffectiveTileMeta(game, me, tid)
-  if (!meta?.branches?.includes(dir)) return null
+  if (tid === -2) return null
+  if (tid > 0) {
+    const meta = getEffectiveTileMeta(game, me, tid)
+    if (!meta?.branches?.includes(dir)) return null
+  }
 
   const nr = dir === "N" ? r - 1 : dir === "S" ? r + 1 : r
   const nc = dir === "E" ? c + 1 : dir === "W" ? c - 1 : c

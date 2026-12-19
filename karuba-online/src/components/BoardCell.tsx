@@ -261,8 +261,8 @@ export default function BoardCell(props: BoardCellProps) {
                 cursor: canStep ? "pointer" : "default",
               }}
               onClick={(e) => {
-                e.stopPropagation()
                 if (!canStep || isAnimating || isFinished) return
+                e.stopPropagation()
                 setSelectedColor(isSelected ? null : ex.color)
               }}
             />
