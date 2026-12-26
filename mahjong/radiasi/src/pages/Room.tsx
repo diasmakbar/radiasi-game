@@ -9,7 +9,6 @@ import { scoreHand } from "../lib/scoring"
 import {
   startGame,
   discardTile,
-  drawTile,
   applyClaim,
   botTurn,
   botClaim,
@@ -19,7 +18,6 @@ import {
   joinGame,
   declareWin,
   normalizeGame,
-  maxHandSize,
 } from "../lib/room"
 import HelpModal from "../components/HelpModal"
 
@@ -29,15 +27,21 @@ function TileFace({
   onClick,
   selected,
   disabled,
+  drawn,
+  drawnEdge,
+  rotate,
 }: {
   tile: Tile
-  size?: "hand" | "discard" | "small"
+  size?: "hand" | "discard" | "small" | "claim"
   onClick?: () => void
   selected?: boolean
   disabled?: boolean
+  drawn?: boolean
+  drawnEdge?: "left" | "right" | "both"
+  rotate?: "cw" | "ccw"
 }) {
-  const body = size === "discard" ? "/tiles/player0_pushdown_baipai.png" : "/tiles/player0_hand_baipai.png"
-  const cls = `tile-face ${size}${selected ? " selected" : ""}`
+  const body = size === "discard" || size === "claim" ? "/tiles/player0_pushdown_baipai.png" : "/tiles/player0_hand_baipai.png"
+  const cls = `tile-face ${size}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}${rotate ? ` rotate-${rotate}` : ""}`
   const inner = tile >= 41 ? (
     <img className="tile-glyph flower" src={tileImage(tile)} alt={tileName(tile)} />
   ) : (
@@ -63,10 +67,11 @@ function TileBack({ side }: { side: "top" | "left" | "right" }) {
 
 function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bottom" | "left" | "right" }) {
   if (tiles.length === 0) return null
+  const rotate = side === "left" ? "cw" : side === "right" ? "ccw" : undefined
   return (
     <div className={`discard-row ${side}`}>
       {tiles.map((t, i) => (
-        <TileFace key={i} tile={t} size="discard" />
+        <TileFace key={i} tile={t} size="discard" rotate={rotate} />
       ))}
     </div>
   )
@@ -133,11 +138,6 @@ export default function Room({ roomId }: { roomId: string }) {
     const next = discardTile(game, playerId, selected)
     setSelected(null)
     await commit(next)
-  }
-
-  async function onDraw() {
-    if (!game || !me) return
-    await commit(drawTile(game, playerId))
   }
 
   async function onClaim(option: { type: "chow" | "pung" | "kong" | "hu"; tiles: Tile[] }) {
@@ -239,6 +239,7 @@ export default function Room({ roomId }: { roomId: string }) {
   }
 
   const myHand = me ? sortTiles(me.hand) : []
+  const drawnIndex = me?.drawnTile != null ? myHand.indexOf(me.drawnTile) : -1
   const myFlowers = me?.flowers ?? []
   const myMelds = me?.melds ?? []
   const waits = me ? getWaits(myHand, myMelds) : []
@@ -341,8 +342,11 @@ export default function Room({ roomId }: { roomId: string }) {
             <div className="center-mid">
               <DiscardRow tiles={left?.discards ?? []} side="left" />
               <div className="center-tile">
-                <img src="/tiles/center_big_baipai.png" alt="" aria-hidden="true" />
-                <span className="center-wall">{game.wall.length}</span>
+                {game.lastDiscard ? (
+                  <TileFace tile={game.lastDiscard.tile} size="claim" />
+                ) : (
+                  <span className="center-wall">Wall {game.wall.length}</span>
+                )}
               </div>
               <DiscardRow tiles={right?.discards ?? []} side="right" />
             </div>
@@ -378,6 +382,8 @@ export default function Room({ roomId }: { roomId: string }) {
                 key={`${t}-${i}`}
                 tile={t}
                 selected={selected === t}
+                drawn={i === drawnIndex}
+                drawnEdge={i === drawnIndex ? (i === 0 ? "left" : i === myHand.length - 1 ? "right" : "both") : undefined}
                 onClick={() => setSelected(selected === t ? null : t)}
                 disabled={!myTurn}
               />
@@ -420,11 +426,6 @@ export default function Room({ roomId }: { roomId: string }) {
             <button className="btn" onClick={onDiscard} disabled={selected === null}>
               Discard
             </button>
-            {myHand.filter((t) => t < 41).length < maxHandSize(myMelds) && (
-              <button className="btn secondary" onClick={onDraw}>
-                Draw
-              </button>
-            )}
           </>
         ) : (
           <span className="muted">Waiting for {seats.find((p) => p?.seat === game.turnSeat)?.name ?? "player"}...</span>

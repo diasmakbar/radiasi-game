@@ -18,6 +18,7 @@ export function normalizeGame(raw: GameState): GameState {
       flowers: p.flowers ?? [],
       discards: p.discards ?? [],
       score: p.score ?? 0,
+      drawnTile: p.drawnTile ?? null,
     }
   }
   return {
@@ -58,6 +59,7 @@ export function createPlayer(id: string, name: string, seat: Seat, isBot: boolea
     score: 0,
     connected: true,
     lastSeen: Date.now(),
+    drawnTile: null,
   }
 }
 
@@ -179,7 +181,7 @@ export function drawTile(game: GameState, playerId: string): GameState {
   if (p.hand.filter((t) => !isFlower(t)).length >= maxHandSize(p.melds)) return game
   const wall = game.wall.slice()
   const tile = wall.shift()!
-  const players = { ...game.players, [playerId]: { ...p, hand: sortTiles([...p.hand, tile]) } }
+  const players = { ...game.players, [playerId]: { ...p, hand: sortTiles([...p.hand, tile]), drawnTile: tile } }
   return autoFlowers({ ...game, wall, players, updatedAt: Date.now() })
 }
 
@@ -192,7 +194,7 @@ export function discardTile(game: GameState, playerId: string, tile: Tile): Game
   hand.splice(idx, 1)
   const players = {
     ...game.players,
-    [playerId]: { ...p, hand: sortTiles(hand), discards: [...p.discards, tile] },
+    [playerId]: { ...p, hand: sortTiles(hand), discards: [...p.discards, tile], drawnTile: null },
   }
   const next = nextSeat(p.seat)
   const base: GameState = {
@@ -204,7 +206,17 @@ export function discardTile(game: GameState, playerId: string, tile: Tile): Game
     lastEvent: `${p.name} discarded ${tile}`,
     updatedAt: Date.now(),
   }
-  return findPendingClaim(base, tile, p.seat)
+  const claimed = findPendingClaim(base, tile, p.seat)
+  if (claimed.pendingClaim) return claimed
+  return autoDraw(claimed)
+}
+
+export function autoDraw(game: GameState): GameState {
+  if (game.status !== "playing" || game.pendingClaim) return game
+  const p = Object.values(game.players).find((x) => x.seat === game.turnSeat)
+  if (!p) return game
+  if (p.hand.filter((t) => !isFlower(t)).length >= maxHandSize(p.melds)) return game
+  return drawTile(game, p.id)
 }
 
 function findPendingClaim(game: GameState, tile: Tile, fromSeat: Seat): GameState {
@@ -267,7 +279,7 @@ export function applyClaim(game: GameState, playerId: string, option: ClaimOptio
     remove(option.tiles[0])
     remove(option.tiles[0])
     const meld: Meld = { type: "pung", tiles: [option.tiles[0], option.tiles[0], option.tiles[0]], concealed: false, claimedFrom: game.lastDiscard?.fromSeat }
-    const players = { ...game.players, [playerId]: { ...p, hand: sortTiles(hand), melds: [...p.melds, meld] } }
+    const players = { ...game.players, [playerId]: { ...p, hand: sortTiles(hand), melds: [...p.melds, meld], drawnTile: null } }
     return { ...game, players, turnSeat: p.seat, lastDiscard: null, pendingClaim: null, lastEvent: `${p.name} pong`, updatedAt: Date.now() }
   }
   if (option.type === "kong") {
@@ -275,7 +287,7 @@ export function applyClaim(game: GameState, playerId: string, option: ClaimOptio
     remove(option.tiles[0])
     remove(option.tiles[0])
     const meld: Meld = { type: "kong", tiles: [option.tiles[0], option.tiles[0], option.tiles[0], option.tiles[0]], concealed: false, claimedFrom: game.lastDiscard?.fromSeat }
-    const players = { ...game.players, [playerId]: { ...p, hand: sortTiles(hand), melds: [...p.melds, meld] } }
+    const players = { ...game.players, [playerId]: { ...p, hand: sortTiles(hand), melds: [...p.melds, meld], drawnTile: null } }
     return drawTile({ ...game, players, turnSeat: p.seat, lastDiscard: null, pendingClaim: null, lastEvent: `${p.name} kong` }, playerId)
   }
   if (option.type === "chow") {
@@ -284,7 +296,7 @@ export function applyClaim(game: GameState, playerId: string, option: ClaimOptio
     const rest = tiles.filter((t) => t !== claimed)
     for (const t of rest) remove(t)
     const meld: Meld = { type: "chow", tiles: sortTiles(tiles), concealed: false, claimedFrom: game.lastDiscard?.fromSeat }
-    const players = { ...game.players, [playerId]: { ...p, hand: sortTiles(hand), melds: [...p.melds, meld] } }
+    const players = { ...game.players, [playerId]: { ...p, hand: sortTiles(hand), melds: [...p.melds, meld], drawnTile: null } }
     return { ...game, players, turnSeat: p.seat, lastDiscard: null, pendingClaim: null, lastEvent: `${p.name} chow`, updatedAt: Date.now() }
   }
   return game
@@ -329,11 +341,9 @@ export function declareWin(game: GameState, playerId: string, selfDrawn: boolean
 export function botTurn(game: GameState): GameState {
   const p = Object.values(game.players).find((x) => x.seat === game.turnSeat)
   if (!p || !p.isBot) return game
-  let g = game
-  if (p.hand.filter((t) => !isFlower(t)).length < maxHandSize(p.melds)) g = drawTile(game, p.id)
-  const p2 = g.players[p.id]
-  if (isWinningHand(p2.hand, p2.melds)) return declareWin(g, p.id, true)
-  const tile = botChooseDiscard({ hand: p2.hand, melds: p2.melds, visible: [], wallCount: g.wall.length })
+  const g = game
+  if (isWinningHand(p.hand, p.melds)) return declareWin(g, p.id, true)
+  const tile = botChooseDiscard({ hand: p.hand, melds: p.melds, visible: [], wallCount: g.wall.length })
   return discardTile(g, p.id, tile)
 }
 

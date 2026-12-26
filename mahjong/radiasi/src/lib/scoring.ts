@@ -38,6 +38,7 @@ export const FAN_VALUES: number[] = [
   24, 6, 6, 1, 2, 1, 2, 1, 1, 1,
   1, 2, 8, 2, 2, 2, 6, 1, 8, 8,
   8, 6, 4, 4, 8, 2, 1, 1, 1, 1,
+  1,
 ]
 
 export interface ScoreContext {
@@ -67,7 +68,7 @@ export interface ScoreResult {
 }
 
 function fan(id: number): FanHit {
-  return { id, name: FAN_NAMES[id], value: FAN_VALUES[id] }
+  return { id, name: FAN_NAMES[id] ?? "Unknown", value: FAN_VALUES[id] ?? 0 }
 }
 
 function allTiles(hand: Tile[], melds: Meld[]): Tile[] {

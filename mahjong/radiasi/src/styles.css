@@ -180,6 +180,7 @@ button:disabled {
   gap: 6px;
   padding: 8px;
   min-height: 0;
+  align-items: start;
 }
 
 .seat-top {
@@ -211,7 +212,10 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
+  align-self: end;
+  padding-bottom: 6px;
 }
 
 .seat-label {
@@ -268,10 +272,11 @@ button:disabled {
 .table-center {
   grid-area: center;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   min-width: 0;
   min-height: 0;
+  padding-top: 4px;
 }
 
 .center-discards {
@@ -296,28 +301,18 @@ button:disabled {
 .center-tile {
   position: relative;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   flex: 0 0 auto;
-}
-
-.center-tile img {
-  width: 96px;
-  height: auto;
-  display: block;
+  padding-top: 4px;
 }
 
 .center-wall {
-  position: absolute;
-  bottom: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  color: #1f2a24;
-  background: rgba(255, 255, 255, 0.8);
-  padding: 1px 6px;
-  border-radius: 6px;
+  color: #f3efe2;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  white-space: nowrap;
 }
 
 .discard-row {
@@ -361,6 +356,36 @@ button:disabled {
 .tile-face.small {
   width: 26px;
   height: 40px;
+}
+
+.tile-face.claim {
+  width: 64px;
+  height: 98px;
+}
+
+.tile-face.drawn {
+  transform: translateY(-8px);
+}
+
+.tile-face.drawn-both {
+  margin-left: 10px;
+  margin-right: 10px;
+}
+
+.tile-face.drawn-left {
+  margin-right: 10px;
+}
+
+.tile-face.drawn-right {
+  margin-left: 10px;
+}
+
+.tile-face.rotate-cw {
+  transform: rotate(90deg);
+}
+
+.tile-face.rotate-ccw {
+  transform: rotate(-90deg);
 }
 
 .tile-face .tile-body,

@@ -15,6 +15,7 @@ export interface PlayerState {
   score: number
   connected: boolean
   lastSeen: number
+  drawnTile: Tile | null
 }
 
 export interface ClaimOption {
