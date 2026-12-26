@@ -10,14 +10,17 @@
   --tile-w: 44px;
   --tile-h: 55px;
   /* Face region of each baipai, measured from the green strip. Tune to move the glyph. */
-  --face-bottom-top: 12.4%;
-  --face-bottom-height: 85.6%;
-  --face-top-top: 0%;
-  --face-top-height: 84.2%;
-  --face-side-top: 0%;
-  --face-side-height: 76.4%;
-  --face-claim-top: 12.4%;
-  --face-claim-height: 85.2%;
+  --face-hand-top: 14.4%;
+  --face-hand-height: 85.6%;
+  --face-discard-bottom-top: 0%;
+  --face-discard-bottom-height: 82.3%;
+  --face-discard-top-top: 0%;
+  --face-discard-top-height: 82.9%;
+  --face-discard-side-top: 0%;
+  --face-discard-side-height: 73.6%;
+  --face-claim-top: 14.5%;
+  --face-claim-height: 85.5%;
+  --glyph-scale: 80%;
 }
 
 * {
@@ -292,10 +295,10 @@ button:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
   width: 100%;
   height: 100%;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 
 .center-mid {
@@ -304,7 +307,7 @@ button:disabled {
   justify-content: space-between;
   gap: 6px;
   width: 100%;
-  flex: 1;
+  flex: 0 0 auto;
 }
 
 .center-tile {
@@ -400,28 +403,10 @@ button:disabled {
   margin-left: 10px;
 }
 
-.tile-face.rotate-cw,
-.tile-face.rotate-ccw {
-  width: 46px;
-  height: 30px;
-}
-
-.tile-face.rotate-cw .tile-inner {
-  width: 30px;
-  height: 46px;
-  left: 50%;
-  top: 50%;
-  inset: auto;
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-
-.tile-face.rotate-ccw .tile-inner {
-  width: 30px;
-  height: 46px;
-  left: 50%;
-  top: 50%;
-  inset: auto;
-  transform: translate(-50%, -50%) rotate(-90deg);
+.tile-face.discard.seat-left,
+.tile-face.discard.seat-right {
+  width: 42px;
+  height: 37px;
 }
 
 .tile-face .tile-body {
@@ -443,20 +428,25 @@ button:disabled {
   pointer-events: none;
 }
 
-.tile-face.seat-bottom .tile-face-area {
-  top: var(--face-bottom-top);
-  height: var(--face-bottom-height);
+.tile-face.kind-hand.seat-bottom .tile-face-area {
+  top: var(--face-hand-top);
+  height: var(--face-hand-height);
 }
 
-.tile-face.seat-top .tile-face-area {
-  top: var(--face-top-top);
-  height: var(--face-top-height);
+.tile-face.kind-discard.seat-bottom .tile-face-area {
+  top: var(--face-discard-bottom-top);
+  height: var(--face-discard-bottom-height);
 }
 
-.tile-face.seat-left .tile-face-area,
-.tile-face.seat-right .tile-face-area {
-  top: var(--face-side-top);
-  height: var(--face-side-height);
+.tile-face.kind-discard.seat-top .tile-face-area {
+  top: var(--face-discard-top-top);
+  height: var(--face-discard-top-height);
+}
+
+.tile-face.kind-discard.seat-left .tile-face-area,
+.tile-face.kind-discard.seat-right .tile-face-area {
+  top: var(--face-discard-side-top);
+  height: var(--face-discard-side-height);
 }
 
 .tile-face.seat-claim .tile-face-area {
@@ -469,6 +459,11 @@ button:disabled {
   height: 100%;
   object-fit: contain;
   display: block;
+}
+
+.tile-face.kind-hand .tile-glyph {
+  width: var(--glyph-scale);
+  height: var(--glyph-scale);
 }
 
 .tile-face .tile-glyph.flower {

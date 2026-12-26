@@ -68,7 +68,6 @@ function TileFace({
   disabled,
   drawn,
   drawnEdge,
-  rotate,
 }: {
   tile: Tile
   size?: "hand" | "discard" | "small" | "claim"
@@ -79,11 +78,10 @@ function TileFace({
   disabled?: boolean
   drawn?: boolean
   drawnEdge?: "left" | "right" | "both"
-  rotate?: "cw" | "ccw"
 }) {
   const body = kind === "hand" ? SEAT_BODY[seat] : DISCARD_BODY[seat]
   const glyphPrefix = kind === "hand" ? SEAT_GLYPH[seat] : DISCARD_GLYPH[seat]
-  const cls = `tile-face ${size} seat-${seat} kind-${kind}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}${rotate ? ` rotate-${rotate}` : ""}`
+  const cls = `tile-face ${size} seat-${seat} kind-${kind}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}`
   const inner = tile >= 41 ? (
     <img className="tile-glyph flower" src={tileImage(tile)} alt={tileName(tile)} />
   ) : (
@@ -114,7 +112,6 @@ const DISCARD_PER_ROW = 6
 
 function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bottom" | "left" | "right" }) {
   if (tiles.length === 0) return null
-  const rotate = side === "left" ? "cw" : side === "right" ? "ccw" : undefined
   const rows: Tile[][] = []
   for (let i = 0; i < tiles.length; i += DISCARD_PER_ROW) {
     rows.push(tiles.slice(i, i + DISCARD_PER_ROW))
@@ -124,7 +121,7 @@ function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bottom" | "
       {rows.map((row, ri) => (
         <div key={ri} className="discard-line">
           {row.map((t, i) => (
-            <TileFace key={i} tile={t} size="discard" seat={side} kind="discard" rotate={rotate} />
+            <TileFace key={i} tile={t} size="discard" seat={side} kind="discard" />
           ))}
         </div>
       ))}
@@ -407,7 +404,7 @@ export default function Room({ roomId }: { roomId: string }) {
             <div className="center-mid">
               <DiscardRow tiles={left?.discards ?? []} side="left" />
               <div className="center-tile">
-                {game.lastDiscard ? (
+                {claim && game.lastDiscard ? (
                   <TileFace tile={game.lastDiscard.tile} size="claim" seat="claim" kind="claim" />
                 ) : (
                   <span className="center-wall">Wall {game.wall.length}</span>
