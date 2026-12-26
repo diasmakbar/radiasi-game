@@ -1,6 +1,12 @@
 {
   "rules": {
     "games": {
+      "mahjong": {
+        "$roomId": {
+          ".read": "auth!=null",
+          ".write": "auth!=null"
+        }
+      },
       "$game": {
         ".read": "auth!=null",
         ".write": "auth!=null",

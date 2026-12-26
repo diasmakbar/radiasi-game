@@ -1,0 +1,118 @@
+import { useState } from "react"
+import { getPlayerId, newRoomId } from "../lib/playerId"
+import { db, ref, get, set } from "../firebase"
+import { createGame } from "../lib/room"
+import HelpModal from "../components/HelpModal"
+
+export default function Lobby() {
+  const [name, setName] = useState("")
+  const [roomId, setRoomId] = useState("")
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
+
+  const playerId = getPlayerId(name || "player")
+
+  async function createRoom() {
+    if (!name.trim()) {
+      setError("Enter your name first.")
+      return
+    }
+    setBusy(true)
+    setError("")
+    try {
+      const id = newRoomId()
+      const game = createGame(id, playerId, name.trim())
+      await set(ref(db, `games/mahjong/${id}`), game)
+      history.pushState({ playerName: name.trim() }, "", `/room/${id}`)
+      window.dispatchEvent(new PopStateEvent("popstate"))
+    } catch (e) {
+      setError("Could not create room. Check your connection.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function joinRoom() {
+    if (!name.trim()) {
+      setError("Enter your name first.")
+      return
+    }
+    const clean = roomId.replace(/\s/g, "")
+    if (!/^\d{6}$/.test(clean)) {
+      setError("Room code must be 6 digits.")
+      return
+    }
+    setBusy(true)
+    setError("")
+    try {
+      const snap = await get(ref(db, `games/mahjong/${clean}`))
+      if (!snap.exists()) {
+        setError("Room not found.")
+        return
+      }
+      history.pushState({ playerName: name.trim() }, "", `/room/${clean}`)
+      window.dispatchEvent(new PopStateEvent("popstate"))
+    } catch (e) {
+      setError("Could not join room. Check your connection.")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="page">
+      <div className="card">
+        <h1 className="title">Mahjong 13 Tiles</h1>
+        <p className="subtitle">Four seats. Three bots fill any empty chair.</p>
+
+        <label className="muted" htmlFor="name">
+          Your name
+        </label>
+        <input
+          id="name"
+          className="field"
+          placeholder="e.g. Radiasi"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={20}
+        />
+
+        <button className="btn" onClick={createRoom} disabled={busy}>
+          Create room
+        </button>
+
+        <hr className="divider" />
+
+        <label className="muted" htmlFor="room">
+          Room code
+        </label>
+        <input
+          id="room"
+          className="field"
+          inputMode="numeric"
+          placeholder="123456"
+          value={roomId}
+          onChange={(e) => setRoomId(e.target.value.replace(/\D/g, "").slice(0, 6))}
+        />
+        <button className="btn secondary" onClick={joinRoom} disabled={busy}>
+          Join room
+        </button>
+
+        {error && (
+          <p className="muted" role="alert" style={{ color: "var(--danger)", marginTop: 12 }}>
+            {error}
+          </p>
+        )}
+
+        <hr className="divider" />
+
+        <button className="btn ghost" onClick={() => setShowHelp(true)}>
+          How to play
+        </button>
+      </div>
+
+      <HelpModal open={showHelp} onClose={() => setShowHelp(false)} />
+    </main>
+  )
+}

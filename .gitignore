@@ -1,0 +1,9 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+
+# Extracted APK/XAPK binaries (large, reproducible from the XAPK)
+mahjong/original game/extracted
+mahjong/original game/*.xapk

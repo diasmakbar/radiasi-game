@@ -6,7 +6,8 @@
     "decryptor-game": {
       "hosting": {
         "karuba": ["decryptor-game"],
-        "taut": ["taut-game"]
+        "taut": ["taut-game"],
+        "mahjong": ["mahjong-radiasi"]
       }
     }
   }
