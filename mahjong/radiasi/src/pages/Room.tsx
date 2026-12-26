@@ -50,14 +50,15 @@ function TileFace({
       <img className="tile-glyph" src={tileImage(tile)} alt={tileName(tile)} />
     </>
   )
+  const content = <span className="tile-inner">{inner}</span>
   if (onClick) {
     return (
       <button className={cls} onClick={onClick} disabled={disabled} aria-label={tileName(tile)}>
-        {inner}
+        {content}
       </button>
     )
   }
-  return <span className={cls}>{inner}</span>
+  return <span className={cls}>{content}</span>
 }
 
 function TileBack({ side }: { side: "top" | "left" | "right" }) {
@@ -65,13 +66,23 @@ function TileBack({ side }: { side: "top" | "left" | "right" }) {
   return <img className={`tile-back ${side}`} src={src} alt="" aria-hidden="true" />
 }
 
+const DISCARD_PER_ROW = 6
+
 function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bottom" | "left" | "right" }) {
   if (tiles.length === 0) return null
   const rotate = side === "left" ? "cw" : side === "right" ? "ccw" : undefined
+  const rows: Tile[][] = []
+  for (let i = 0; i < tiles.length; i += DISCARD_PER_ROW) {
+    rows.push(tiles.slice(i, i + DISCARD_PER_ROW))
+  }
   return (
     <div className={`discard-row ${side}`}>
-      {tiles.map((t, i) => (
-        <TileFace key={i} tile={t} size="discard" rotate={rotate} />
+      {rows.map((row, ri) => (
+        <div key={ri} className="discard-line">
+          {row.map((t, i) => (
+            <TileFace key={i} tile={t} size="discard" rotate={rotate} />
+          ))}
+        </div>
       ))}
     </div>
   )
@@ -80,7 +91,7 @@ function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bottom" | "
 export default function Room({ roomId }: { roomId: string }) {
   const [game, setGame] = useState<GameState | null>(null)
   const [error, setError] = useState("")
-  const [selected, setSelected] = useState<Tile | null>(null)
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [showHelp, setShowHelp] = useState(false)
   const [showSituation, setShowSituation] = useState(false)
   const [showAnalyse, setShowAnalyse] = useState(false)
@@ -134,9 +145,11 @@ export default function Room({ roomId }: { roomId: string }) {
   }
 
   async function onDiscard() {
-    if (!game || !me || selected === null) return
-    const next = discardTile(game, playerId, selected)
-    setSelected(null)
+    if (!game || !me || selectedIndex === null) return
+    const tile = myHand[selectedIndex]
+    if (tile === undefined) return
+    const next = discardTile(game, playerId, tile)
+    setSelectedIndex(null)
     await commit(next)
   }
 
@@ -380,10 +393,10 @@ export default function Room({ roomId }: { roomId: string }) {
               <TileFace
                 key={`${t}-${i}`}
                 tile={t}
-                selected={selected === t}
+                selected={selectedIndex === i}
                 drawn={i === drawnIndex}
                 drawnEdge={i === drawnIndex ? (i === 0 ? "left" : i === myHand.length - 1 ? "right" : "both") : undefined}
-                onClick={() => setSelected(selected === t ? null : t)}
+                onClick={() => setSelectedIndex(selectedIndex === i ? null : i)}
                 disabled={!myTurn}
               />
             ))}
@@ -422,7 +435,7 @@ export default function Room({ roomId }: { roomId: string }) {
                 Win
               </button>
             )}
-            <button className="btn" onClick={onDiscard} disabled={selected === null}>
+            <button className="btn" onClick={onDiscard} disabled={selectedIndex === null}>
               Discard
             </button>
           </>

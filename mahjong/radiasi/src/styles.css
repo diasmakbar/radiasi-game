@@ -9,6 +9,11 @@
   --danger: #a33a2a;
   --tile-w: 44px;
   --tile-h: 55px;
+  /* Glyph inset inside the tile body. Tune these to move hand_pai_*_*.png. */
+  --glyph-top: 8%;
+  --glyph-right: 10%;
+  --glyph-bottom: 14%;
+  --glyph-left: 10%;
 }
 
 * {
@@ -317,21 +322,30 @@ button:disabled {
 
 .discard-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 1px;
+  gap: 0;
   max-width: 100%;
 }
 
 .discard-row.top,
 .discard-row.bottom {
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
 }
 
 .discard-row.left,
 .discard-row.right {
+  flex-direction: row;
+  align-items: center;
+}
+
+.discard-line {
+  display: flex;
+  gap: 0;
+}
+
+.discard-row.left .discard-line,
+.discard-row.right .discard-line {
   flex-direction: column;
-  flex-wrap: wrap;
-  max-height: 100%;
 }
 
 .tile-face {
@@ -341,6 +355,12 @@ button:disabled {
   padding: 0;
   background: transparent;
   line-height: 0;
+}
+
+.tile-inner {
+  position: absolute;
+  inset: 0;
+  display: block;
 }
 
 .tile-face.hand {
@@ -380,12 +400,33 @@ button:disabled {
   margin-left: 10px;
 }
 
-.tile-face.rotate-cw {
-  transform: rotate(90deg);
+.tile-face.rotate-cw,
+.tile-face.rotate-ccw {
+  width: 46px;
+  height: 30px;
 }
 
-.tile-face.rotate-ccw {
-  transform: rotate(-90deg);
+.tile-face.rotate-cw .tile-inner {
+  width: 30px;
+  height: 46px;
+  left: 50%;
+  top: 50%;
+  inset: auto;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.tile-face.rotate-ccw .tile-inner {
+  width: 30px;
+  height: 46px;
+  left: 50%;
+  top: 50%;
+  inset: auto;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.tile-face.rotate-cw .tile-glyph,
+.tile-face.rotate-ccw .tile-glyph {
+  padding: var(--glyph-top) var(--glyph-right) var(--glyph-bottom) var(--glyph-left);
 }
 
 .tile-face .tile-body,
@@ -399,7 +440,7 @@ button:disabled {
 }
 
 .tile-face .tile-glyph {
-  padding: 8% 10% 14%;
+  padding: var(--glyph-top) var(--glyph-right) var(--glyph-bottom) var(--glyph-left);
 }
 
 .tile-face .tile-glyph.flower {
