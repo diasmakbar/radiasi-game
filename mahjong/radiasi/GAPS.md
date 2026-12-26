@@ -49,7 +49,7 @@ Key differences:
 | V6 | Concealed kong art | `player02_angang.png`, `left_right_angang.png` | unused | No |
 | V7 | Dealer marker | `zhuangjia_0/1/2.png` | assets copied, never rendered | No |
 | V8 | Dice | `dice.png` + `dice_npc*` | `dice.png` copied, never rendered | No |
-| V9 | Action buttons | `chow/pung/kong/pass/self_drawn/win` art | plain text buttons | No |
+| V9 | Action buttons | `chow/pung/kong/pass/self_drawn/win` art | word-art buttons + chi select panel | Fixed |
 | V10 | Settlement art | `winlost`, `topscore`, `round_statics`, `complete_scoringhands` | plain modal | No |
 | V11 | Flower effect | `flower_effect_0..4.png` | none | No |
 | V12 | Table bar | `table_bar_0/1.png` | plain bar | No |

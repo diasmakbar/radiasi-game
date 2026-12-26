@@ -373,7 +373,7 @@ export function botClaim(game: GameState): GameState {
   if (claim && claim.type !== "hu" && botShouldClaim({ hand: p.hand, melds: p.melds, visible: [], wallCount: game.wall.length }, game.pendingClaim.tile, claim.type)) {
     return applyClaim(game, p.id, claim)
   }
-  return { ...game, pendingClaim: null }
+  return autoDraw({ ...game, pendingClaim: null })
 }
 
 export function nextGame(game: GameState): GameState {

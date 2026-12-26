@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from "react"
 import { db, ref, onValue, update } from "../firebase"
 import { getPlayerId } from "../lib/playerId"
 import type { GameState, PlayerState } from "../lib/types"
-import type { Tile } from "../lib/tiles"
+import type { Tile, TilePrefix } from "../lib/tiles"
 import { tileImage, tileName, sortTiles } from "../lib/tiles"
 import { getWaits, isWinningHand } from "../lib/hand"
 import { scoreHand } from "../lib/scoring"
 import {
   startGame,
   discardTile,
+  drawTile,
   applyClaim,
   botTurn,
   botClaim,
@@ -18,12 +19,50 @@ import {
   declareWin,
   normalizeGame,
   winContext,
+  autoDraw,
+  maxHandSize,
 } from "../lib/room"
 import HelpModal from "../components/HelpModal"
+
+type SeatSide = "bottom" | "top" | "left" | "right" | "claim"
+
+const SEAT_BODY: Record<SeatSide, string> = {
+  bottom: "/tiles/player0_hand_baipai.png",
+  top: "/tiles/duimian_pushdown_baipai.png",
+  left: "/tiles/leftright_pushdown_baipai.png",
+  right: "/tiles/leftright_pushdown_baipai.png",
+  claim: "/tiles/center_big_baipai.png",
+}
+
+const DISCARD_BODY: Record<SeatSide, string> = {
+  bottom: "/tiles/player0_pushdown_baipai.png",
+  top: "/tiles/duimian_pushdown_baipai.png",
+  left: "/tiles/leftright_pushdown_baipai.png",
+  right: "/tiles/leftright_pushdown_baipai.png",
+  claim: "/tiles/center_big_baipai.png",
+}
+
+const SEAT_GLYPH: Record<SeatSide, TilePrefix> = {
+  bottom: "player0_hand_pai",
+  top: "duimian_pushdown",
+  left: "left_pushdown",
+  right: "right_pushdown",
+  claim: "player0_pushdown",
+}
+
+const DISCARD_GLYPH: Record<SeatSide, TilePrefix> = {
+  bottom: "player0_pushdown",
+  top: "duimian_pushdown",
+  left: "left_pushdown",
+  right: "right_pushdown",
+  claim: "player0_pushdown",
+}
 
 function TileFace({
   tile,
   size = "hand",
+  seat = "bottom",
+  kind = "hand",
   onClick,
   selected,
   disabled,
@@ -33,6 +72,8 @@ function TileFace({
 }: {
   tile: Tile
   size?: "hand" | "discard" | "small" | "claim"
+  seat?: SeatSide
+  kind?: "hand" | "discard" | "claim"
   onClick?: () => void
   selected?: boolean
   disabled?: boolean
@@ -40,14 +81,17 @@ function TileFace({
   drawnEdge?: "left" | "right" | "both"
   rotate?: "cw" | "ccw"
 }) {
-  const body = size === "discard" || size === "claim" ? "/tiles/player0_pushdown_baipai.png" : "/tiles/player0_hand_baipai.png"
-  const cls = `tile-face ${size}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}${rotate ? ` rotate-${rotate}` : ""}`
+  const body = kind === "hand" ? SEAT_BODY[seat] : DISCARD_BODY[seat]
+  const glyphPrefix = kind === "hand" ? SEAT_GLYPH[seat] : DISCARD_GLYPH[seat]
+  const cls = `tile-face ${size} seat-${seat} kind-${kind}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}${rotate ? ` rotate-${rotate}` : ""}`
   const inner = tile >= 41 ? (
     <img className="tile-glyph flower" src={tileImage(tile)} alt={tileName(tile)} />
   ) : (
     <>
       <img className="tile-body" src={body} alt="" aria-hidden="true" />
-      <img className="tile-glyph" src={tileImage(tile)} alt={tileName(tile)} />
+      <span className="tile-face-area">
+        <img className="tile-glyph" src={tileImage(tile, glyphPrefix)} alt={tileName(tile)} />
+      </span>
     </>
   )
   const content = <span className="tile-inner">{inner}</span>
@@ -80,7 +124,7 @@ function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bottom" | "
       {rows.map((row, ri) => (
         <div key={ri} className="discard-line">
           {row.map((t, i) => (
-            <TileFace key={i} tile={t} size="discard" rotate={rotate} />
+            <TileFace key={i} tile={t} size="discard" seat={side} kind="discard" rotate={rotate} />
           ))}
         </div>
       ))}
@@ -92,6 +136,7 @@ export default function Room({ roomId }: { roomId: string }) {
   const [game, setGame] = useState<GameState | null>(null)
   const [error, setError] = useState("")
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
+  const [chiSelect, setChiSelect] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const [showSituation, setShowSituation] = useState(false)
   const [showAnalyse, setShowAnalyse] = useState(false)
@@ -155,12 +200,19 @@ export default function Room({ roomId }: { roomId: string }) {
 
   async function onClaim(option: { type: "chow" | "pung" | "kong" | "hu"; tiles: Tile[] }) {
     if (!game) return
+    setChiSelect(false)
     await commit(applyClaim(game, playerId, option))
   }
 
   async function onPass() {
     if (!game) return
-    await commit({ ...game, pendingClaim: null })
+    setChiSelect(false)
+    await commit(autoDraw({ ...game, pendingClaim: null }))
+  }
+
+  async function onDraw() {
+    if (!game || !me) return
+    await commit(drawTile(game, playerId))
   }
 
   async function onSelfDrawWin() {
@@ -177,6 +229,10 @@ export default function Room({ roomId }: { roomId: string }) {
     if (!game) return
     await commit(voteKick(game, playerId, targetId))
   }
+
+  useEffect(() => {
+    setChiSelect(false)
+  }, [game?.pendingClaim?.tile, game?.pendingClaim?.playerId])
 
   useEffect(() => {
     if (!game || game.status !== "playing") return
@@ -258,6 +314,8 @@ export default function Room({ roomId }: { roomId: string }) {
   const waits = me ? getWaits(myHand, myMelds) : []
   const complete = me ? isWinningHand(myHand, myMelds) : false
   const claim = game.pendingClaim && game.pendingClaim.playerId === playerId ? game.pendingClaim : null
+  const chowOptions = claim ? claim.options.filter((o) => o.type === "chow") : []
+  const otherOptions = claim ? claim.options.filter((o) => o.type !== "chow") : []
   const visibleTiles = Object.values(game.players).flatMap((p) => [...p.discards, ...p.melds.flatMap((m) => m.tiles)])
 
   const score = me && complete
@@ -350,7 +408,7 @@ export default function Room({ roomId }: { roomId: string }) {
               <DiscardRow tiles={left?.discards ?? []} side="left" />
               <div className="center-tile">
                 {game.lastDiscard ? (
-                  <TileFace tile={game.lastDiscard.tile} size="claim" />
+                  <TileFace tile={game.lastDiscard.tile} size="claim" seat="claim" kind="claim" />
                 ) : (
                   <span className="center-wall">Wall {game.wall.length}</span>
                 )}
@@ -418,26 +476,60 @@ export default function Room({ roomId }: { roomId: string }) {
 
       <div className="table-actions">
         {claim ? (
-          <>
-            {claim.options.map((o, i) => (
-              <button key={i} className="btn" onClick={() => onClaim(o)}>
-                {o.type === "hu" ? "Win" : o.type === "chow" ? "Chow" : o.type === "pung" ? "Pong" : "Kong"}
+          chiSelect && chowOptions.length > 1 ? (
+            <div className="chi-panel">
+              <img className="chi-panel-bg" src="/tiles/chi_pannel_back_up0.png" alt="" aria-hidden="true" />
+              <div className="chi-panel-options">
+                {chowOptions.map((o, i) => (
+                  <button key={i} className="chi-option" onClick={() => onClaim(o)}>
+                    {o.tiles.map((t, ti) => (
+                      <TileFace key={ti} tile={t} size="small" seat="bottom" kind="hand" />
+                    ))}
+                  </button>
+                ))}
+              </div>
+              <button className="chi-back" onClick={() => setChiSelect(false)}>
+                <img src="/tiles/chi_pannel_down0.png" alt="Back" />
               </button>
-            ))}
-            <button className="btn ghost" onClick={onPass}>
-              Pass
-            </button>
-          </>
+            </div>
+          ) : (
+            <>
+              {otherOptions.map((o, i) => (
+                <button key={i} className="action-btn" onClick={() => onClaim(o)}>
+                  <img
+                    src={`/tiles/${o.type === "hu" ? "win" : o.type === "pung" ? "pung" : "kong"}_up_0.png`}
+                    alt={o.type === "hu" ? "Win" : o.type === "pung" ? "Pong" : "Kong"}
+                  />
+                </button>
+              ))}
+              {chowOptions.length > 0 && (
+                <button
+                  className="action-btn"
+                  onClick={() => (chowOptions.length > 1 ? setChiSelect(true) : onClaim(chowOptions[0]))}
+                >
+                  <img src="/tiles/chow_up_0.png" alt="Chow" />
+                </button>
+              )}
+              <button className="action-btn" onClick={onPass}>
+                <img src="/tiles/pass_up_0.png" alt="Pass" />
+              </button>
+            </>
+          )
         ) : myTurn ? (
           <>
             {canWin && (
-              <button className="btn" onClick={onSelfDrawWin}>
-                Win
+              <button className="action-btn" onClick={onSelfDrawWin}>
+                <img src="/tiles/self_drawn_up_0.png" alt="Win" />
               </button>
             )}
             <button className="btn" onClick={onDiscard} disabled={selectedIndex === null}>
               Discard
             </button>
+            {myHand.filter((t) => t < 41).length < maxHandSize(myMelds) && (
+              <button className="btn secondary" onClick={onDraw}>
+                Draw
+              </button>
+            )}
           </>
         ) : (
           <span className="muted">Waiting for {seats.find((p) => p?.seat === game.turnSeat)?.name ?? "player"}...</span>
@@ -449,7 +541,7 @@ export default function Room({ roomId }: { roomId: string }) {
       )}
       {score && (
         <p className="muted table-hint">
-          Hand score: {score.total} fan {score.meetsMinimum ? "" : "(needs 8)"}
+          Hand score: {score.total} fan {score.meetsMinimum ? "" : `(needs ${game.minFan})`}
         </p>
       )}
 

@@ -9,11 +9,15 @@
   --danger: #a33a2a;
   --tile-w: 44px;
   --tile-h: 55px;
-  /* Glyph inset inside the tile body. Tune these to move hand_pai_*_*.png. */
-  --glyph-top: 8%;
-  --glyph-right: 10%;
-  --glyph-bottom: 14%;
-  --glyph-left: 10%;
+  /* Face region of each baipai, measured from the green strip. Tune to move the glyph. */
+  --face-bottom-top: 12.4%;
+  --face-bottom-height: 85.6%;
+  --face-top-top: 0%;
+  --face-top-height: 84.2%;
+  --face-side-top: 0%;
+  --face-side-height: 76.4%;
+  --face-claim-top: 12.4%;
+  --face-claim-height: 85.2%;
 }
 
 * {
@@ -383,10 +387,6 @@ button:disabled {
   height: 98px;
 }
 
-.tile-face.drawn {
-  transform: translateY(-8px);
-}
-
 .tile-face.drawn-both {
   margin-left: 10px;
   margin-right: 10px;
@@ -424,13 +424,7 @@ button:disabled {
   transform: translate(-50%, -50%) rotate(-90deg);
 }
 
-.tile-face.rotate-cw .tile-glyph,
-.tile-face.rotate-ccw .tile-glyph {
-  padding: var(--glyph-top) var(--glyph-right) var(--glyph-bottom) var(--glyph-left);
-}
-
-.tile-face .tile-body,
-.tile-face .tile-glyph {
+.tile-face .tile-body {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -439,11 +433,50 @@ button:disabled {
   display: block;
 }
 
+.tile-face .tile-face-area {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.tile-face.seat-bottom .tile-face-area {
+  top: var(--face-bottom-top);
+  height: var(--face-bottom-height);
+}
+
+.tile-face.seat-top .tile-face-area {
+  top: var(--face-top-top);
+  height: var(--face-top-height);
+}
+
+.tile-face.seat-left .tile-face-area,
+.tile-face.seat-right .tile-face-area {
+  top: var(--face-side-top);
+  height: var(--face-side-height);
+}
+
+.tile-face.seat-claim .tile-face-area {
+  top: var(--face-claim-top);
+  height: var(--face-claim-height);
+}
+
 .tile-face .tile-glyph {
-  padding: var(--glyph-top) var(--glyph-right) var(--glyph-bottom) var(--glyph-left);
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .tile-face .tile-glyph.flower {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   padding: 0;
 }
 
@@ -460,6 +493,7 @@ button:disabled {
   gap: 8px;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   padding: 8px 12px;
   background: rgba(12, 26, 18, 0.72);
 }
@@ -467,6 +501,78 @@ button:disabled {
 .table-actions .btn {
   width: auto;
   padding: 9px 16px;
+}
+
+.action-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.action-btn img {
+  height: 56px;
+  width: auto;
+  display: block;
+}
+
+.action-btn:active img {
+  transform: translateY(2px);
+}
+
+.chi-panel {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.chi-panel-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 0;
+}
+
+.chi-panel-options {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 10px;
+}
+
+.chi-option {
+  display: flex;
+  gap: 2px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.chi-option:hover {
+  border-color: var(--accent);
+}
+
+.chi-back {
+  position: relative;
+  z-index: 1;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.chi-back img {
+  height: 40px;
+  width: auto;
+  display: block;
 }
 
 .table-hint {

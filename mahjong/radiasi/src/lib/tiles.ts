@@ -63,12 +63,14 @@ export function isSimple(t: Tile): boolean {
   return r >= 2 && r <= 8
 }
 
-export function tileImage(t: Tile): string {
-  if (t >= 1 && t <= 9) return `/tiles/player0_hand_pai_wan_${t}.png`
-  if (t >= 11 && t <= 19) return `/tiles/player0_hand_pai_tong_${t - 10}.png`
-  if (t >= 21 && t <= 29) return `/tiles/player0_hand_pai_tiao_${t - 20}.png`
-  if (t >= 30 && t <= 36) return `/tiles/player0_hand_pai_zi_${t - 29}.png`
+export type TilePrefix = "player0_hand_pai" | "player0_pushdown" | "duimian_pushdown" | "left_pushdown" | "right_pushdown"
+
+export function tileImage(t: Tile, prefix: TilePrefix = "player0_hand_pai"): string {
   if (t >= 41 && t <= 48) return `/tiles/player0_flower_pai_${t - 40}.png`
+  if (t >= 1 && t <= 9) return `/tiles/${prefix}_wan_${t}.png`
+  if (t >= 11 && t <= 19) return `/tiles/${prefix}_tong_${t - 10}.png`
+  if (t >= 21 && t <= 29) return `/tiles/${prefix}_tiao_${t - 20}.png`
+  if (t >= 30 && t <= 36) return `/tiles/${prefix}_zi_${t - 29}.png`
   return ""
 }
 
