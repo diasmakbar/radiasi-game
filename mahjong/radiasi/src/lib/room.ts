@@ -168,12 +168,17 @@ export function autoFlowers(game: GameState): GameState {
   return state
 }
 
+export function maxHandSize(melds: Meld[]): number {
+  return 14 - melds.length * 3
+}
+
 export function drawTile(game: GameState, playerId: string): GameState {
   if (game.wall.length === 0) return { ...game, status: "ended", lastEvent: "Wall empty, draw" }
-  const wall = game.wall.slice()
-  const tile = wall.shift()!
   const p = game.players[playerId]
   if (!p) return game
+  if (p.hand.filter((t) => !isFlower(t)).length >= maxHandSize(p.melds)) return game
+  const wall = game.wall.slice()
+  const tile = wall.shift()!
   const players = { ...game.players, [playerId]: { ...p, hand: sortTiles([...p.hand, tile]) } }
   return autoFlowers({ ...game, wall, players, updatedAt: Date.now() })
 }
@@ -325,7 +330,7 @@ export function botTurn(game: GameState): GameState {
   const p = Object.values(game.players).find((x) => x.seat === game.turnSeat)
   if (!p || !p.isBot) return game
   let g = game
-  if (p.hand.filter((t) => !isFlower(t)).length < 14) g = drawTile(game, p.id)
+  if (p.hand.filter((t) => !isFlower(t)).length < maxHandSize(p.melds)) g = drawTile(game, p.id)
   const p2 = g.players[p.id]
   if (isWinningHand(p2.hand, p2.melds)) return declareWin(g, p.id, true)
   const tile = botChooseDiscard({ hand: p2.hand, melds: p2.melds, visible: [], wallCount: g.wall.length })
