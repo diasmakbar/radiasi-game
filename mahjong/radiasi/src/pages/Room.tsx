@@ -14,10 +14,10 @@ import {
   botClaim,
   nextGame,
   voteKick,
-  seatWind,
   joinGame,
   declareWin,
   normalizeGame,
+  winContext,
 } from "../lib/room"
 import HelpModal from "../components/HelpModal"
 
@@ -243,25 +243,14 @@ export default function Room({ roomId }: { roomId: string }) {
   const myFlowers = me?.flowers ?? []
   const myMelds = me?.melds ?? []
   const waits = me ? getWaits(myHand, myMelds) : []
-  const canWin = me ? isWinningHand(myHand, myMelds) : false
+  const complete = me ? isWinningHand(myHand, myMelds) : false
   const claim = game.pendingClaim && game.pendingClaim.playerId === playerId ? game.pendingClaim : null
   const visibleTiles = Object.values(game.players).flatMap((p) => [...p.discards, ...p.melds.flatMap((m) => m.tiles)])
 
-  const score = me && canWin
-    ? scoreHand(myHand, myMelds, {
-        seatWind: seatWind(mySeat, game.dealerSeat),
-        prevailingWind: game.prevailingWind,
-        selfDrawn: false,
-        concealed: myMelds.every((m) => m.concealed),
-        lastTile: false,
-        lastTileDraw: false,
-        lastTileClaim: false,
-        robbingKong: false,
-        replacementTile: false,
-        flowers: myFlowers.length,
-        waitType: "none",
-      })
+  const score = me && complete
+    ? scoreHand(myHand, myMelds, winContext(game, me, false))
     : null
+  const canWin = !!score && score.meetsMinimum
 
   const windName = ["East", "South", "West", "North"][Math.floor(game.gameInRound / 4) % 4]
 
@@ -321,6 +310,11 @@ export default function Room({ roomId }: { roomId: string }) {
               <div className="seat-label">
                 <span>{left.name}{left.isBot ? " (bot)" : ""}</span>
                 <span className="muted">{["East", "South", "West", "North"][(left.seat - game.dealerSeat + 4) % 4]} · {left.score}</span>
+                {!left.isBot && (
+                  <button className="btn ghost kick-btn" onClick={() => onKick(left.id)}>
+                    Kick
+                  </button>
+                )}
               </div>
               <div className="hand-backs vertical">
                 {left.hand.map((_, i) => (
@@ -360,6 +354,11 @@ export default function Room({ roomId }: { roomId: string }) {
               <div className="seat-label">
                 <span>{right.name}{right.isBot ? " (bot)" : ""}</span>
                 <span className="muted">{["East", "South", "West", "North"][(right.seat - game.dealerSeat + 4) % 4]} · {right.score}</span>
+                {!right.isBot && (
+                  <button className="btn ghost kick-btn" onClick={() => onKick(right.id)}>
+                    Kick
+                  </button>
+                )}
               </div>
               <div className="hand-backs vertical">
                 {right.hand.map((_, i) => (

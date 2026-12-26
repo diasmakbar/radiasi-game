@@ -27,6 +27,7 @@ export function normalizeGame(raw: GameState): GameState {
     players,
     kickVotes: raw.kickVotes ?? {},
     roundScores: raw.roundScores ?? {},
+    minFan: raw.minFan ?? 0,
     pendingClaim: raw.pendingClaim
       ? { ...raw.pendingClaim, options: raw.pendingClaim.options ?? [] }
       : null,
@@ -63,7 +64,7 @@ export function createPlayer(id: string, name: string, seat: Seat, isBot: boolea
   }
 }
 
-export function createGame(roomId: string, hostId: string, hostName: string): GameState {
+export function createGame(roomId: string, hostId: string, hostName: string, minFan = 0): GameState {
   const players: Record<string, PlayerState> = {}
   players[hostId] = createPlayer(hostId, hostName, 0, false)
   return {
@@ -84,6 +85,7 @@ export function createGame(roomId: string, hostId: string, hostName: string): Ga
     updatedAt: Date.now(),
     kickVotes: {},
     roundScores: {},
+    minFan,
   }
 }
 
@@ -248,7 +250,10 @@ export function getClaimOptions(game: GameState, playerId: string, tile: Tile, f
   if (!p) return []
   const hand = p.hand.filter((t) => !isFlower(t))
   const options: ClaimOption[] = []
-  if (isWinningHand([...hand, tile], p.melds)) options.push({ type: "hu", tiles: [tile] })
+  if (isWinningHand([...hand, tile], p.melds)) {
+    const withTile = { ...p, hand: [...hand, tile] }
+    if (canWinWithFan(game, withTile, false)) options.push({ type: "hu", tiles: [tile] })
+  }
   const count = hand.filter((t) => t === tile).length
   if (count >= 2) options.push({ type: "pung", tiles: [tile, tile, tile] })
   if (count >= 3) options.push({ type: "kong", tiles: [tile, tile, tile, tile] })
@@ -302,23 +307,34 @@ export function applyClaim(game: GameState, playerId: string, option: ClaimOptio
   return game
 }
 
-export function declareWin(game: GameState, playerId: string, selfDrawn: boolean, chuckerSeat?: Seat): GameState {
-  const p = game.players[playerId]
-  if (!p) return game
-  const ctx: ScoreContext = {
+export function winContext(game: GameState, p: PlayerState, selfDrawn: boolean, extra?: Partial<ScoreContext>): ScoreContext {
+  return {
     seatWind: seatWind(p.seat, game.dealerSeat),
     prevailingWind: game.prevailingWind,
     selfDrawn,
     concealed: p.melds.every((m) => m.concealed),
-    lastTile: false,
-    lastTileDraw: false,
-    lastTileClaim: false,
+    lastTile: game.wall.length === 0,
+    lastTileDraw: selfDrawn && game.wall.length === 0,
+    lastTileClaim: !selfDrawn && game.wall.length === 0,
     robbingKong: false,
     replacementTile: false,
     flowers: p.flowers.length,
     waitType: "none",
+    minFan: game.minFan ?? 0,
+    ...extra,
   }
-  const result = scoreHand(p.hand, p.melds, ctx)
+}
+
+export function canWinWithFan(game: GameState, p: PlayerState, selfDrawn: boolean, extra?: Partial<ScoreContext>): boolean {
+  const result = scoreHand(p.hand, p.melds, winContext(game, p, selfDrawn, extra))
+  return result.meetsMinimum
+}
+
+export function declareWin(game: GameState, playerId: string, selfDrawn: boolean, chuckerSeat?: Seat, extra?: Partial<ScoreContext>): GameState {
+  const p = game.players[playerId]
+  if (!p) return game
+  const result = scoreHand(p.hand, p.melds, winContext(game, p, selfDrawn, extra))
+  if (!result.meetsMinimum) return game
   const players = { ...game.players }
   const total = result.total
   if (selfDrawn) {
@@ -342,7 +358,7 @@ export function botTurn(game: GameState): GameState {
   const p = Object.values(game.players).find((x) => x.seat === game.turnSeat)
   if (!p || !p.isBot) return game
   const g = game
-  if (isWinningHand(p.hand, p.melds)) return declareWin(g, p.id, true)
+  if (isWinningHand(p.hand, p.melds) && canWinWithFan(g, p, true)) return declareWin(g, p.id, true)
   const tile = botChooseDiscard({ hand: p.hand, melds: p.melds, visible: [], wallCount: g.wall.length })
   return discardTile(g, p.id, tile)
 }
@@ -353,7 +369,7 @@ export function botClaim(game: GameState): GameState {
   if (!p || !p.isBot) return game
   const option = game.pendingClaim.options.find((o) => o.type === "hu")
   if (option) return applyClaim(game, p.id, option)
-  const claim = game.pendingClaim.options.find((o) => o.type === "pung" || o.type === "kong")
+  const claim = game.pendingClaim.options.find((o) => o.type === "pung" || o.type === "kong" || o.type === "chow")
   if (claim && claim.type !== "hu" && botShouldClaim({ hand: p.hand, melds: p.melds, visible: [], wallCount: game.wall.length }, game.pendingClaim.tile, claim.type)) {
     return applyClaim(game, p.id, claim)
   }

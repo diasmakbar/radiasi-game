@@ -49,6 +49,7 @@ export interface GameState {
   updatedAt: number
   kickVotes: Record<string, Record<string, boolean>>
   roundScores: Record<string, number>
+  minFan: number
 }
 
 export interface RoomMeta {

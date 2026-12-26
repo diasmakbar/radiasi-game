@@ -53,6 +53,7 @@ export interface ScoreContext {
   replacementTile: boolean
   flowers: number
   waitType: "edge" | "closed" | "single" | "none"
+  minFan?: number
 }
 
 export interface FanHit {
@@ -633,5 +634,5 @@ export function scoreHand(hand: Tile[], melds: Meld[], ctx: ScoreContext): Score
   if (hits.length === 0) add(62)
 
   const total = hits.reduce((s, h) => s + h.value, 0)
-  return { fans: hits, total, meetsMinimum: total >= 8 }
+  return { fans: hits, total, meetsMinimum: total >= (ctx.minFan ?? 0) }
 }

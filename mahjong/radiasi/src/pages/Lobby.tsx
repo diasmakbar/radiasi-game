@@ -7,6 +7,7 @@ import HelpModal from "../components/HelpModal"
 export default function Lobby() {
   const [name, setName] = useState("")
   const [roomId, setRoomId] = useState("")
+  const [minFan, setMinFan] = useState(0)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
@@ -22,7 +23,7 @@ export default function Lobby() {
     setError("")
     try {
       const id = newRoomId()
-      const game = createGame(id, playerId, name.trim())
+      const game = createGame(id, playerId, name.trim(), minFan)
       await set(ref(db, `games/mahjong/${id}`), game)
       history.pushState({ playerName: name.trim() }, "", `/room/${id}`)
       window.dispatchEvent(new PopStateEvent("popstate"))
@@ -76,6 +77,19 @@ export default function Lobby() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={20}
+        />
+
+        <label className="muted" htmlFor="minfan">
+          Minimum fan to win
+        </label>
+        <input
+          id="minfan"
+          className="field"
+          type="number"
+          min={0}
+          max={88}
+          value={minFan}
+          onChange={(e) => setMinFan(Math.max(0, Math.min(88, Number(e.target.value) || 0)))}
         />
 
         <button className="btn" onClick={createRoom} disabled={busy}>
