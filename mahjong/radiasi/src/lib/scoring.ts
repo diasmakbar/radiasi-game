@@ -1,7 +1,7 @@
 import type { Tile } from "./tiles"
-import { tileSuit, tileRank, isHonor, isWind, isDragon, isTerminal, isSimple, countTiles, HONOR_EAST, HONOR_SOUTH, HONOR_WEST, HONOR_NORTH, HONOR_RED, HONOR_GREEN, HONOR_WHITE } from "./tiles"
+import { tileSuit, tileRank, isHonor, isWind, isDragon, isTerminal, isSimple, countTiles } from "./tiles"
 import type { Meld } from "./hand"
-import { findDecompositions, isSevenPairs, isThirteenOrphans, isKnittedStraight, isHonorsAndKnitted, isChow, isPung } from "./hand"
+import { findDecompositions, isSevenPairs, isThirteenOrphans, isKnittedStraight, isHonorsAndKnitted, isSevenHonorsAndKnitted, isChow, isPung } from "./hand"
 
 export interface FanDef {
   id: number
@@ -41,11 +41,99 @@ export const FAN_VALUES: number[] = [
   1,
 ]
 
+// MCR exclusion / suppression map. When the key fan is present, the listed
+// lower-level fans are removed. Higher fans suppress overlapping implied fans.
+export const EXCLUSIONS: Record<number, number[]> = {
+  // Special hands
+  0: [52, 75, 79], // Knitted Straight
+  1: [50, 75, 67, 48, 49, 56, 59, 60], // Nine Gates
+  2: [52, 75, 79], // Thirteen Orphans
+  3: [50, 75, 57, 60], // Pure Terminal Chows
+  4: [52, 75, 58, 60], // Three-Suited Terminal Chows
+  5: [52, 75, 79], // Seven Honors and Knitted
+  6: [52, 75, 79], // Honors and Knitted
+  7: [8, 9], // Four Pure Shifted Pungs
+  8: [],
+  9: [],
+  10: [11, 57, 56], // Quadruple Chow
+  11: [57, 56], // Pure Triple Chow
+  12: [58, 56], // Mixed Triple Chow
+  13: [14], // Four Pure Shifted Chows
+  14: [],
+  15: [],
+  16: [],
+  17: [59, 60], // Pure Straight
+  18: [19, 20, 63, 64, 67, 36, 61], // Big Four Winds
+  19: [20, 63, 64, 67, 36, 61], // Little Four Winds
+  20: [63, 64, 67], // Three Winds
+  21: [22, 66, 65, 67, 36, 61], // Big Three Dragons
+  22: [66, 65, 67], // Little Three Dragons
+  23: [61], // Triple Pung
+  24: [], // All Green
+  25: [27, 36, 67, 52], // All Honors
+  26: [27, 36, 67, 61, 52], // All Terminals
+  27: [36, 67, 61, 52], // All Terminals and Honors
+  28: [36, 61], // All Even Pungs
+  29: [32], // Upper Tiles
+  30: [33], // Middle Tiles
+  31: [34], // Lower Tiles
+  32: [],
+  33: [],
+  34: [],
+  35: [],
+  36: [67, 61], // All Pungs
+  37: [67], // Outside Hand
+  38: [55], // All Chows
+  39: [40, 50, 75, 79], // Chained Seven Pairs
+  40: [75, 79], // Seven Pairs
+  41: [42, 43, 44, 45, 46], // Four Kongs
+  42: [43, 44, 45, 46], // Three Kongs
+  43: [45], // Two Concealed Kongs
+  44: [46], // Two Melded Kongs
+  45: [],
+  46: [],
+  47: [48, 49], // Four Concealed Pungs
+  48: [49], // Three Concealed Pungs
+  49: [],
+  50: [51, 53, 55], // Full Flush
+  51: [53], // Half Flush
+  52: [],
+  53: [],
+  54: [55], // All Simples
+  55: [],
+  56: [],
+  57: [],
+  58: [],
+  59: [],
+  60: [],
+  61: [],
+  62: [],
+  63: [],
+  64: [],
+  65: [67], // Dragon Pung
+  66: [65, 67], // Two Dragon Pungs
+  67: [],
+  68: [73], // Last Tile Draw
+  69: [],
+  70: [73], // Last Tile Claim
+  71: [72, 75, 76], // All Claimed
+  72: [75, 76], // Fully Concealed Hand
+  73: [],
+  74: [],
+  75: [],
+  76: [],
+  77: [],
+  78: [],
+  79: [],
+  80: [],
+}
+
 export interface ScoreContext {
   seatWind: number
   prevailingWind: number
   selfDrawn: boolean
   concealed: boolean
+  // lastTile: the wall is empty. lastTileDraw / lastTileClaim split it by self-drawn.
   lastTile: boolean
   lastTileDraw: boolean
   lastTileClaim: boolean
@@ -78,10 +166,6 @@ function allTiles(hand: Tile[], melds: Meld[]): Tile[] {
   return out
 }
 
-function meldTiles(melds: Meld[]): Tile[][] {
-  return melds.map((m) => m.tiles)
-}
-
 function isAllSameSuit(tiles: Tile[]): boolean {
   const suits = new Set<number>()
   for (const t of tiles) {
@@ -95,58 +179,57 @@ function hasHonors(tiles: Tile[]): boolean {
   return tiles.some((t) => isHonor(t))
 }
 
+// All Green (绿一色): only green tiles — 2,3,4,6,8 bamboo and green dragon.
 function isAllGreen(tiles: Tile[]): boolean {
-  const green = new Set([21, 23, 25, 27, 29, 35])
-  return tiles.every((t) => green.has(t))
+  const green = new Set([22, 23, 24, 26, 28, 35])
+  return tiles.length > 0 && tiles.every((t) => green.has(t))
 }
 
 function isAllTerminals(tiles: Tile[]): boolean {
-  return tiles.every((t) => isTerminal(t))
+  return tiles.length > 0 && tiles.every((t) => isTerminal(t))
 }
 
 function isAllTerminalsOrHonors(tiles: Tile[]): boolean {
-  return tiles.every((t) => isTerminal(t) || isHonor(t))
+  return tiles.length > 0 && tiles.every((t) => isTerminal(t) || isHonor(t))
 }
 
 function isAllHonors(tiles: Tile[]): boolean {
-  return tiles.every((t) => isHonor(t))
+  return tiles.length > 0 && tiles.every((t) => isHonor(t))
 }
 
 function isAllEven(tiles: Tile[]): boolean {
-  return tiles.every((t) => !isHonor(t) && tileRank(t) % 2 === 0)
+  return tiles.length > 0 && tiles.every((t) => !isHonor(t) && tileRank(t) % 2 === 0)
 }
 
 function isAllSimples(tiles: Tile[]): boolean {
-  return tiles.every((t) => isSimple(t))
+  return tiles.length > 0 && tiles.every((t) => isSimple(t))
 }
 
 function isUpperTiles(tiles: Tile[]): boolean {
-  return tiles.every((t) => !isHonor(t) && tileRank(t) >= 7)
+  return tiles.length > 0 && tiles.every((t) => !isHonor(t) && tileRank(t) >= 7)
 }
 
 function isMiddleTiles(tiles: Tile[]): boolean {
-  return tiles.every((t) => !isHonor(t) && tileRank(t) >= 4 && tileRank(t) <= 6)
+  return tiles.length > 0 && tiles.every((t) => !isHonor(t) && tileRank(t) >= 4 && tileRank(t) <= 6)
 }
 
 function isLowerTiles(tiles: Tile[]): boolean {
-  return tiles.every((t) => !isHonor(t) && tileRank(t) <= 3)
+  return tiles.length > 0 && tiles.every((t) => !isHonor(t) && tileRank(t) <= 3)
 }
 
 function isUpperFour(tiles: Tile[]): boolean {
-  return tiles.every((t) => !isHonor(t) && tileRank(t) >= 6)
+  return tiles.length > 0 && tiles.every((t) => !isHonor(t) && tileRank(t) >= 6)
 }
 
 function isLowerFour(tiles: Tile[]): boolean {
-  return tiles.every((t) => !isHonor(t) && tileRank(t) <= 4)
+  return tiles.length > 0 && tiles.every((t) => !isHonor(t) && tileRank(t) <= 4)
 }
 
-function isAllFives(tiles: Tile[]): boolean {
-  return tiles.every((t) => !isHonor(t) && tileRank(t) === 5)
-}
-
+// Reversible Tiles (推不倒): point-symmetric tiles — 1,2,3,4,5,8,9 dots,
+// 2,4,5,6,8,9 bamboo, and the white dragon.
 function isReversible(tiles: Tile[]): boolean {
-  const ok = new Set([1, 2, 3, 4, 5, 8, 9, 11, 12, 13, 14, 15, 18, 19, 21, 22, 23, 24, 25, 28, 29, 36])
-  return tiles.every((t) => ok.has(t))
+  const ok = new Set([11, 12, 13, 14, 15, 18, 19, 22, 24, 25, 26, 28, 29, 36])
+  return tiles.length > 0 && tiles.every((t) => ok.has(t))
 }
 
 function isAllPungs(melds: Tile[][], pair: Tile): boolean {
@@ -154,12 +237,12 @@ function isAllPungs(melds: Tile[][], pair: Tile): boolean {
 }
 
 function isAllChows(melds: Tile[][], pair: Tile): boolean {
-  return melds.length > 0 && melds.every((m) => isChow(m)) && !isHonor(pair)
+  return melds.length > 0 && melds.every((m) => isChow(m)) && pair >= 0 && !isHonor(pair)
 }
 
 function isOutsideHand(melds: Tile[][], pair: Tile): boolean {
   if (!(isTerminal(pair) || isHonor(pair))) return false
-  return melds.every((m) => m.some((t) => isTerminal(t) || isHonor(t)))
+  return melds.length > 0 && melds.every((m) => m.some((t) => isTerminal(t) || isHonor(t)))
 }
 
 function isPureStraight(melds: Tile[][]): boolean {
@@ -246,16 +329,35 @@ function isQuadrupleChow(melds: Tile[][]): boolean {
   return false
 }
 
-function isPureShiftedChows(melds: Tile[][]): boolean {
-  for (let s = 0; s < 3; s++) {
-    const ranks = melds.filter((m) => isChow(m) && tileSuit(m[0]) === s).map((m) => tileRank(m[0])).sort((a, b) => a - b)
-    for (let i = 0; i + 2 < ranks.length; i++) {
-      if (ranks[i + 1] - ranks[i] === 1 && ranks[i + 2] - ranks[i + 1] === 1) return true
+// True when `ranks` contains `count` distinct values where each successive
+// step is between 1 and `maxStep`. Sliding start over unique sorted ranks.
+function hasStepRun(ranks: number[], count: number, maxStep: number): boolean {
+  const uniq = Array.from(new Set(ranks)).sort((a, b) => a - b)
+  for (let start = 0; start < uniq.length; start++) {
+    let found = 1
+    let prev = uniq[start]
+    for (let j = start + 1; j < uniq.length && found < count; j++) {
+      const step = uniq[j] - prev
+      if (step >= 1 && step <= maxStep) {
+        found++
+        prev = uniq[j]
+      }
     }
+    if (found >= count) return true
   }
   return false
 }
 
+// Pure Shifted Chows (一色三步高): three chows in one suit with rank difference 1 or 2.
+function isPureShiftedChows(melds: Tile[][]): boolean {
+  for (let s = 0; s < 3; s++) {
+    const ranks = melds.filter((m) => isChow(m) && tileSuit(m[0]) === s).map((m) => tileRank(m[0]))
+    if (hasStepRun(ranks, 3, 2)) return true
+  }
+  return false
+}
+
+// Mixed Shifted Chows (三色三步高): three chows in three suits with successive ranks.
 function isMixedShiftedChows(melds: Tile[][]): boolean {
   const chows = melds.filter((m) => isChow(m))
   for (let i = 0; i < chows.length; i++) {
@@ -272,12 +374,11 @@ function isMixedShiftedChows(melds: Tile[][]): boolean {
   return false
 }
 
+// Pure Shifted Pungs (一色三节高): three pungs in one suit with successive ranks.
 function isPureShiftedPungs(melds: Tile[][]): boolean {
   for (let s = 0; s < 3; s++) {
-    const ranks = melds.filter((m) => (isPung(m) || m.length === 4) && tileSuit(m[0]) === s).map((m) => tileRank(m[0])).sort((a, b) => a - b)
-    for (let i = 0; i + 2 < ranks.length; i++) {
-      if (ranks[i + 1] - ranks[i] === 1 && ranks[i + 2] - ranks[i + 1] === 1) return true
-    }
+    const ranks = melds.filter((m) => (isPung(m) || m.length === 4) && tileSuit(m[0]) === s).map((m) => tileRank(m[0]))
+    if (hasStepRun(ranks, 3, 1)) return true
   }
   return false
 }
@@ -298,18 +399,20 @@ function isMixedShiftedPungs(melds: Tile[][]): boolean {
   return false
 }
 
+// Four Pure Shifted Pungs (一色四节高): four pungs in one suit with successive ranks.
 function isFourPureShiftedPungs(melds: Tile[][]): boolean {
   for (let s = 0; s < 3; s++) {
-    const ranks = melds.filter((m) => (isPung(m) || m.length === 4) && tileSuit(m[0]) === s).map((m) => tileRank(m[0])).sort((a, b) => a - b)
-    if (ranks.length >= 4 && ranks[1] - ranks[0] === 1 && ranks[2] - ranks[1] === 1 && ranks[3] - ranks[2] === 1) return true
+    const ranks = melds.filter((m) => (isPung(m) || m.length === 4) && tileSuit(m[0]) === s).map((m) => tileRank(m[0]))
+    if (hasStepRun(ranks, 4, 1)) return true
   }
   return false
 }
 
+// Four Pure Shifted Chows (一色四步高): four chows in one suit with rank difference 1 or 2.
 function isFourPureShiftedChows(melds: Tile[][]): boolean {
   for (let s = 0; s < 3; s++) {
-    const ranks = melds.filter((m) => isChow(m) && tileSuit(m[0]) === s).map((m) => tileRank(m[0])).sort((a, b) => a - b)
-    if (ranks.length >= 4 && ranks[1] - ranks[0] === 1 && ranks[2] - ranks[1] === 1 && ranks[3] - ranks[2] === 1) return true
+    const ranks = melds.filter((m) => isChow(m) && tileSuit(m[0]) === s).map((m) => tileRank(m[0]))
+    if (hasStepRun(ranks, 4, 2)) return true
   }
   return false
 }
@@ -336,8 +439,13 @@ function isDoublePung(melds: Tile[][]): boolean {
   return false
 }
 
-function isTileHog(tiles: Tile[]): boolean {
-  const counts = countTiles(tiles)
+// Tile Hog (四归一): four identical tiles not used as a kong.
+function isTileHog(hand: Tile[], melds: Meld[]): boolean {
+  const counts = countTiles(hand.filter((t) => t < 41))
+  for (const m of melds) {
+    if (m.tiles.length === 4) continue // a kong is not a tile hog
+    for (const t of m.tiles) counts.set(t, (counts.get(t) ?? 0) + 1)
+  }
   for (const c of counts.values()) if (c === 4) return true
   return false
 }
@@ -369,7 +477,13 @@ function isHalfFlush(tiles: Tile[]): boolean {
 }
 
 function isNoHonors(tiles: Tile[]): boolean {
-  return !hasHonors(tiles)
+  return tiles.length > 0 && !hasHonors(tiles)
+}
+
+// Per-meld representation so concealed pungs/kongs can be counted accurately.
+interface EMeld {
+  tiles: Tile[]
+  concealed: boolean
 }
 
 function isBigFourWinds(melds: Tile[][]): boolean {
@@ -436,75 +550,67 @@ function isTerminalOrHonorPung(melds: Tile[][]): boolean {
   return melds.some((m) => (isPung(m) || m.length === 4) && (isTerminal(m[0]) || isHonor(m[0])))
 }
 
-function isFourConcealedPungs(melds: Tile[][], concealed: boolean): boolean {
-  if (!concealed) return false
-  return melds.length > 0 && melds.every((m) => isPung(m) || m.length === 4)
+function isPungOrKong(m: EMeld): boolean {
+  return isPung(m.tiles) || m.tiles.length === 4
 }
 
-function isThreeConcealedPungs(melds: Tile[][]): boolean {
-  return melds.filter((m) => isPung(m) || m.length === 4).length >= 3
+function isFourKongs(melds: EMeld[]): boolean {
+  return melds.filter((m) => m.tiles.length === 4).length >= 4
 }
 
-function isTwoConcealedPungs(melds: Tile[][]): boolean {
-  return melds.filter((m) => isPung(m) || m.length === 4).length >= 2
+function isThreeKongs(melds: EMeld[]): boolean {
+  return melds.filter((m) => m.tiles.length === 4).length >= 3
 }
 
-function isFourKongs(melds: Tile[][]): boolean {
-  return melds.filter((m) => m.length === 4).length >= 4
-}
-
-function isThreeKongs(melds: Tile[][]): boolean {
-  return melds.filter((m) => m.length === 4).length >= 3
-}
-
-function isTwoConcealedKongs(melds: Meld[]): boolean {
+function isTwoConcealedKongs(melds: EMeld[]): boolean {
   return melds.filter((m) => m.tiles.length === 4 && m.concealed).length >= 2
 }
 
-function isTwoMeldedKongs(melds: Meld[]): boolean {
+function isTwoMeldedKongs(melds: EMeld[]): boolean {
   return melds.filter((m) => m.tiles.length === 4 && !m.concealed).length >= 2
 }
 
-function isConcealedKong(melds: Meld[]): boolean {
+function isConcealedKong(melds: EMeld[]): boolean {
   return melds.some((m) => m.tiles.length === 4 && m.concealed)
 }
 
-function isMeldedKong(melds: Meld[]): boolean {
+function isMeldedKong(melds: EMeld[]): boolean {
   return melds.some((m) => m.tiles.length === 4 && !m.concealed)
 }
 
+// Nine Gates (九莲宝灯): 1112345678999 + any one tile of the same suit.
 function isNineGates(hand: Tile[]): boolean {
   if (hand.length !== 14) return false
-  const counts = countTiles(hand)
-  const suits = new Set<number>()
-  for (const t of hand) {
-    if (isHonor(t)) return false
-    suits.add(tileSuit(t))
-  }
+  if (hand.some((t) => isHonor(t))) return false
+  const suits = new Set(hand.map(tileSuit))
   if (suits.size !== 1) return false
   const s = Array.from(suits)[0]
   const base = s * 10
-  const need = [1, 1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 9]
-  for (const r of need) {
-    const t = base + r
-    if ((counts.get(t) ?? 0) < 1) return false
+  const counts = countTiles(hand)
+  for (let r = 1; r <= 9; r++) {
+    const need = r === 1 || r === 9 ? 3 : 1
+    if ((counts.get(base + r) ?? 0) < need) return false
   }
   return true
 }
 
+// Pure Terminal Chows (一色双龙会): pair of 5 + two 123 + two 789, all one suit.
 function isPureTerminalChows(melds: Tile[][], pair: Tile): boolean {
   if (pair !== 5 && pair !== 15 && pair !== 25) return false
   const s = tileSuit(pair)
-  const has = (r: number) => melds.some((m) => isChow(m) && tileSuit(m[0]) === s && tileRank(m[0]) === r)
-  return has(1) && has(7) && melds.filter((m) => isChow(m) && tileSuit(m[0]) === s).length >= 4
+  const chows = melds.filter((m) => isChow(m) && tileSuit(m[0]) === s)
+  const lows = chows.filter((m) => tileRank(m[0]) === 1).length
+  const highs = chows.filter((m) => tileRank(m[0]) === 7).length
+  return lows >= 2 && highs >= 2
 }
 
+// Three-Suited Terminal Chows (三色双龙会): 123 + 789 in two suits, pair of 5 in the third.
 function isThreeSuitedTerminalChows(melds: Tile[][], pair: Tile): boolean {
   if (pair !== 5 && pair !== 15 && pair !== 25) return false
   const s = tileSuit(pair)
   const has = (suit: number, r: number) => melds.some((m) => isChow(m) && tileSuit(m[0]) === suit && tileRank(m[0]) === r)
   const others = [0, 1, 2].filter((x) => x !== s)
-  return has(s, 1) && has(s, 7) && has(others[0], 1) && has(others[0], 7) && has(others[1], 1) && has(others[1], 7)
+  return others.every((o) => has(o, 1) && has(o, 7))
 }
 
 function isChainedSevenPairs(hand: Tile[]): boolean {
@@ -516,80 +622,36 @@ function isChainedSevenPairs(hand: Tile[]): boolean {
   return true
 }
 
-function isSevenHonorsAndKnitted(hand: Tile[]): boolean {
-  if (hand.length !== 14) return false
-  const counts = countTiles(hand)
-  const honors = [HONOR_EAST, HONOR_SOUTH, HONOR_WEST, HONOR_NORTH, HONOR_RED, HONOR_GREEN, HONOR_WHITE]
-  for (const h of honors) if ((counts.get(h) ?? 0) < 1) return false
-  const rest = hand.filter((t) => !isHonor(t))
-  if (rest.length !== 7) return false
-  const perms = [
-    [0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0],
-  ]
-  for (const p of perms) {
-    const need: Tile[] = []
-    for (let i = 0; i < 3; i++) {
-      const base = p[i] * 10
-      for (let r = 1; r <= 9; r += 3) need.push(base + r + i)
-    }
-    if (need.every((t) => (counts.get(t) ?? 0) >= 1)) return true
-  }
-  return false
+// All Fives (全带五): every meld and the pair contain a 5.
+function isAllFives(melds: EMeld[], pair: Tile): boolean {
+  if (pair < 0 || isHonor(pair) || tileRank(pair) !== 5) return false
+  return melds.length > 0 && melds.every((m) => m.tiles.some((t) => !isHonor(t) && tileRank(t) === 5))
 }
 
-export function scoreHand(hand: Tile[], melds: Meld[], ctx: ScoreContext): ScoreResult {
-  const tiles = allTiles(hand, melds)
+function applyExclusions(hits: FanHit[]): FanHit[] {
+  const suppressed = new Set<number>()
+  for (const h of hits) {
+    for (const x of EXCLUSIONS[h.id] ?? []) suppressed.add(x)
+  }
+  return hits.filter((h) => !suppressed.has(h.id))
+}
+
+// Evaluate one decomposition: melds + pair → decomposition-dependent fans.
+function evaluateDecomposition(
+  tiles: Tile[],
+  allEMelds: EMeld[],
+  pair: Tile,
+  ctx: ScoreContext
+): FanHit[] {
   const hits: FanHit[] = []
   const add = (id: number) => hits.push(fan(id))
+  const allMelds = allEMelds.map((m) => m.tiles)
 
-  const concealedTiles = hand.filter((t) => t < 41)
-  // A Seven Pairs hand has no chows/pungs, so do not let a chow decomposition
-  // (e.g. 11223344556677 -> 123,123,456,456,77) add chow-based fans.
-  const sevenPairsHand = isSevenPairs(concealedTiles) && melds.length === 0
-  const decomps = sevenPairsHand ? [] : findDecompositions(concealedTiles)
-  const decomp = decomps[0]
-  const allMelds = decomp ? [...meldTiles(melds), ...decomp.melds] : meldTiles(melds)
-  const pair = decomp ? decomp.pair : -1
-
-  if (isNineGates(concealedTiles) && melds.length === 0) add(1)
-  if (isThirteenOrphans(concealedTiles) && melds.length === 0) add(2)
-  if (isSevenPairs(concealedTiles) && melds.length === 0) {
-    if (isChainedSevenPairs(concealedTiles)) add(39)
-    else add(40)
-  }
-  if (isKnittedStraight(concealedTiles) && melds.length === 0) add(0)
-  if (isHonorsAndKnitted(concealedTiles) && melds.length === 0) add(6)
-  if (isSevenHonorsAndKnitted(concealedTiles) && melds.length === 0) add(5)
-  if (isPureTerminalChows(allMelds, pair)) add(3)
-  if (isThreeSuitedTerminalChows(allMelds, pair)) add(4)
-
-  if (isAllGreen(tiles)) add(24)
-  if (isAllHonors(tiles)) add(25)
-  if (isAllTerminals(tiles)) add(26)
-  if (isAllTerminalsOrHonors(tiles)) add(27)
-  if (isAllEven(tiles)) add(28)
-  if (isUpperTiles(tiles)) add(29)
-  if (isMiddleTiles(tiles)) add(30)
-  if (isLowerTiles(tiles)) add(31)
-  if (isUpperFour(tiles)) add(32)
-  if (isAllFives(tiles)) add(33)
-  if (isLowerFour(tiles)) add(34)
-  if (isReversible(tiles)) add(35)
   if (isAllPungs(allMelds, pair)) add(36)
   if (isOutsideHand(allMelds, pair)) add(37)
   if (isAllChows(allMelds, pair)) add(38)
-  if (isFullFlush(tiles)) add(50)
-  if (isHalfFlush(tiles)) add(51)
-  if (isFiveTypes(tiles)) add(52)
-  if (isOneVoidedSuit(tiles)) add(53)
-  if (isAllSimples(tiles)) add(54)
-  if (isNoHonors(tiles)) add(55)
-  if (isTileHog(tiles)) add(56)
-  if (isPureDoubleChow(allMelds)) add(57)
-  if (isMixedDoubleChow(allMelds)) add(58)
-  if (isShortStraight(allMelds)) add(59)
-  if (isTwoTerminalChows(allMelds)) add(60)
-  if (isDoublePung(allMelds)) add(61)
+  if (isAllEven(tiles) && isAllPungs(allMelds, pair)) add(28)
+  if (isAllFives(allEMelds, pair)) add(33)
   if (isPureStraight(allMelds)) add(17)
   if (isMixedStraight(allMelds)) add(16)
   if (isPureTripleChow(allMelds)) add(11)
@@ -602,6 +664,13 @@ export function scoreHand(hand: Tile[], melds: Meld[], ctx: ScoreContext): Score
   if (isFourPureShiftedPungs(allMelds)) add(7)
   if (isFourPureShiftedChows(allMelds)) add(13)
   if (isTriplePung(allMelds)) add(23)
+  if (isDoublePung(allMelds)) add(61)
+  if (isPureDoubleChow(allMelds)) add(57)
+  if (isMixedDoubleChow(allMelds)) add(58)
+  if (isShortStraight(allMelds)) add(59)
+  if (isTwoTerminalChows(allMelds)) add(60)
+  if (isPureTerminalChows(allMelds, pair)) add(3)
+  if (isThreeSuitedTerminalChows(allMelds, pair)) add(4)
   if (isBigFourWinds(allMelds)) add(18)
   if (isLittleFourWinds(allMelds, pair)) add(19)
   if (isThreeWinds(allMelds)) add(20)
@@ -612,29 +681,114 @@ export function scoreHand(hand: Tile[], melds: Meld[], ctx: ScoreContext): Score
   if (isPrevalentWind(allMelds, ctx)) add(63)
   if (isSeatWind(allMelds, ctx)) add(64)
   if (isTerminalOrHonorPung(allMelds)) add(67)
-  if (isFourConcealedPungs(allMelds, ctx.concealed)) add(47)
-  if (isThreeConcealedPungs(allMelds)) add(48)
-  if (isTwoConcealedPungs(allMelds)) add(49)
-  if (isFourKongs(allMelds)) add(41)
-  if (isThreeKongs(allMelds)) add(42)
-  if (isTwoConcealedKongs(melds)) add(43)
-  if (isTwoMeldedKongs(melds)) add(44)
-  if (isConcealedKong(melds)) add(45)
-  if (isMeldedKong(melds)) add(46)
 
-  if (ctx.selfDrawn) add(76)
-  if (ctx.concealed) add(75)
-  if (ctx.lastTileDraw) add(68)
-  if (ctx.replacementTile) add(69)
-  if (ctx.lastTileClaim) add(70)
-  if (ctx.lastTile) add(73)
-  if (ctx.robbingKong) add(74)
-  if (ctx.waitType === "edge") add(77)
-  if (ctx.waitType === "closed") add(78)
-  if (ctx.waitType === "single") add(79)
-  if (ctx.flowers > 0) add(80)
+  const concealedPungs = allEMelds.filter((m) => m.concealed && isPungOrKong(m)).length
+  if (concealedPungs >= 4) add(47)
+  else if (concealedPungs >= 3) add(48)
+  else if (concealedPungs >= 2) add(49)
 
-  if (hits.length === 0) add(62)
+  if (isFourKongs(allEMelds)) add(41)
+  if (isThreeKongs(allEMelds)) add(42)
+  if (isTwoConcealedKongs(allEMelds)) add(43)
+  if (isTwoMeldedKongs(allEMelds)) add(44)
+  if (isConcealedKong(allEMelds)) add(45)
+  if (isMeldedKong(allEMelds)) add(46)
+
+  return hits
+}
+
+export function scoreHand(hand: Tile[], melds: Meld[], ctx: ScoreContext): ScoreResult {
+  const concealedTiles = hand.filter((t) => t < 41)
+  const tiles = allTiles(hand, melds)
+
+  // ---- Special hands (no standard decomposition) ----
+  const sevenPairsHand = isSevenPairs(concealedTiles) && melds.length === 0
+  const thirteenOrphans = isThirteenOrphans(concealedTiles) && melds.length === 0
+  const knittedStraight =
+    melds.length === 0
+      ? isKnittedStraight(concealedTiles)
+      : isKnittedStraight([...concealedTiles, ...melds.flatMap((m) => m.tiles)])
+  const honorsAndKnitted = isHonorsAndKnitted(concealedTiles) && melds.length === 0
+  const sevenHonorsKnitted = isSevenHonorsAndKnitted(concealedTiles) && melds.length === 0
+  const nineGates = isNineGates(concealedTiles) && melds.length === 0
+
+  const base: FanHit[] = []
+  if (nineGates) base.push(fan(1))
+  if (thirteenOrphans) base.push(fan(2))
+  if (sevenPairsHand) base.push(isChainedSevenPairs(concealedTiles) ? fan(39) : fan(40))
+  if (knittedStraight) base.push(fan(0))
+  if (honorsAndKnitted) base.push(fan(6))
+  if (sevenHonorsKnitted) base.push(fan(5))
+
+  // ---- Decomposition-independent tile fans ----
+  if (isAllGreen(tiles)) base.push(fan(24))
+  if (isAllHonors(tiles)) base.push(fan(25))
+  if (isAllTerminals(tiles)) base.push(fan(26))
+  if (isAllTerminalsOrHonors(tiles)) base.push(fan(27))
+  if (isUpperTiles(tiles)) base.push(fan(29))
+  if (isMiddleTiles(tiles)) base.push(fan(30))
+  if (isLowerTiles(tiles)) base.push(fan(31))
+  if (isUpperFour(tiles)) base.push(fan(32))
+  if (isLowerFour(tiles)) base.push(fan(34))
+  if (isReversible(tiles)) base.push(fan(35))
+  if (isFullFlush(tiles)) base.push(fan(50))
+  if (isHalfFlush(tiles)) base.push(fan(51))
+  if (isFiveTypes(tiles)) base.push(fan(52))
+  if (isOneVoidedSuit(tiles)) base.push(fan(53))
+  if (isAllSimples(tiles)) base.push(fan(54))
+  if (isNoHonors(tiles)) base.push(fan(55))
+  if (isTileHog(hand, melds)) base.push(fan(56))
+
+  // ---- Context fans ----
+  if (ctx.concealed && ctx.selfDrawn) base.push(fan(72)) // Fully Concealed Hand (不求人)
+  else {
+    if (ctx.concealed) base.push(fan(75)) // Concealed Hand (门前清)
+    if (ctx.selfDrawn) base.push(fan(76)) // Self-Drawn (自摸)
+  }
+  if (ctx.lastTileDraw) base.push(fan(68)) // Last Tile Draw (妙手回春)
+  if (ctx.replacementTile) base.push(fan(69)) // Out with Replacement Tile (杠上开花)
+  if (ctx.lastTileClaim) base.push(fan(70)) // Last Tile Claim (海底捞月)
+  // `lastTile` = wall empty; suppressed when the draw/claim flags already fired.
+  if (ctx.lastTile && !ctx.lastTileDraw && !ctx.lastTileClaim) base.push(fan(73))
+  if (ctx.robbingKong) base.push(fan(74)) // Robbing the Kong (抢杠和)
+  if (ctx.waitType === "edge") base.push(fan(77))
+  if (ctx.waitType === "closed") base.push(fan(78))
+  if (ctx.waitType === "single") base.push(fan(79))
+  // Flower Tiles: 1 fan per flower tile (MCR). FAN_VALUES[80] is the per-flower value.
+  if (ctx.flowers > 0) {
+    const perFlower = FAN_VALUES[80] ?? 1
+    base.push({ id: 80, name: FAN_NAMES[80] ?? "Flower Tiles", value: ctx.flowers * perFlower })
+  }
+
+  // ---- Decomposition-dependent fans: evaluate every decomposition ----
+  const specialHand = sevenPairsHand || thirteenOrphans || honorsAndKnitted || sevenHonorsKnitted
+  const decomps = specialHand ? [] : findDecompositions(concealedTiles)
+
+  let best: FanHit[] | null = null
+  let bestTotal = -1
+
+  if (decomps.length === 0) {
+    best = applyExclusions(base)
+    bestTotal = best.reduce((s, h) => s + h.value, 0)
+  } else {
+    for (const decomp of decomps) {
+      const allEMelds: EMeld[] = [
+        ...melds.map((m) => ({ tiles: m.tiles, concealed: m.concealed })),
+        ...decomp.melds.map((t) => ({ tiles: t, concealed: true })),
+      ]
+      const decompHits = evaluateDecomposition(tiles, allEMelds, decomp.pair, ctx)
+      const merged = applyExclusions([...base, ...decompHits])
+      const total = merged.reduce((s, h) => s + h.value, 0)
+      if (total > bestTotal) {
+        bestTotal = total
+        best = merged
+      }
+    }
+  }
+
+  let hits = best ?? []
+  // Chicken Hand (无番和): only when no other fan applies.
+  if (hits.length === 0) hits = [fan(62)]
 
   const total = hits.reduce((s, h) => s + h.value, 0)
   return { fans: hits, total, meetsMinimum: total >= (ctx.minFan ?? 0) }

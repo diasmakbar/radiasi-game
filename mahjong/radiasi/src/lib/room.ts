@@ -28,7 +28,14 @@ export function normalizeGame(raw: GameState): GameState {
     kickVotes: raw.kickVotes ?? {},
     roundScores: raw.roundScores ?? {},
     minFan: raw.minFan ?? 0,
-    winResult: raw.winResult ?? null,
+    winResult: raw.winResult
+      ? {
+          ...raw.winResult,
+          fans: raw.winResult.fans ?? [],
+          hand: raw.winResult.hand ?? [],
+          melds: (raw.winResult.melds ?? []).map((m) => ({ ...m, tiles: m.tiles ?? [] })),
+        }
+      : null,
     pendingClaim: raw.pendingClaim
       ? { ...raw.pendingClaim, options: raw.pendingClaim.options ?? [] }
       : null,
