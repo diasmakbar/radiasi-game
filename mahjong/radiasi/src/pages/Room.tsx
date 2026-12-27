@@ -317,7 +317,59 @@ export default function Room({ roomId }: { roomId: string }) {
               </div>
               <DiscardRow tiles={right?.discards ?? []} side="right" />
             </div>
-            <DiscardRow tiles={bottom?.discards ?? []} side="bottom" />
+            <div className="table-actions">
+              {claim ? (
+                chiSelect && chowOptions.length > 1 ? (
+                  <div className="chi-panel">
+                    <div className="chi-panel-options">
+                      {chowOptions.map((o, i) => (
+                        <button key={i} className="chi-option" onClick={() => onClaim(o)}>
+                          {o.tiles.map((t, ti) => (
+                            <TileFace key={ti} tile={t} size="small" seat="bottom" kind="hand" />
+                          ))}
+                        </button>
+                      ))}
+                    </div>
+                    <button className="chi-back" onClick={() => setChiSelect(false)}>
+                      <img src="/tiles/chi_pannel_back_up0.png" alt="Back" />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {otherOptions.map((o, i) => (
+                      <ActionButton
+                        key={i}
+                        src={`/tiles/${o.type === "hu" ? "win" : o.type === "pung" ? "pung" : "kong"}_up_0.png`}
+                        alt={o.type === "hu" ? "Win" : o.type === "pung" ? "Pong" : "Kong"}
+                        onClick={() => onClaim(o)}
+                      />
+                    ))}
+                    {chowOptions.length > 0 && (
+                      <ActionButton
+                        src="/tiles/chow_up_0.png"
+                        alt="Chow"
+                        onClick={() => (chowOptions.length > 1 ? setChiSelect(true) : onClaim(chowOptions[0]))}
+                      />
+                    )}
+                    <ActionButton src="/tiles/pass_up_0.png" alt="Pass" onClick={onPass} />
+                  </>
+                )
+              ) : myTurn ? (
+                <>
+                  {canWin && <ActionButton src="/tiles/self_drawn_up_0.png" alt="Win" onClick={onSelfDrawWin} />}
+                  <button className="btn" onClick={onDiscard} disabled={selectedIndex === null}>
+                    Discard
+                  </button>
+                  {myHand.filter((t) => t < 41).length < maxHandSize(myMelds) && (
+                    <button className="btn secondary" onClick={onDraw}>
+                      Draw
+                    </button>
+                  )}
+                </>
+              ) : (
+                <span className="muted">Waiting for {seats.find((p) => p?.seat === game.turnSeat)?.name ?? "player"}...</span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -347,58 +399,8 @@ export default function Room({ roomId }: { roomId: string }) {
           )}
         </div>
 
-        <div className="table-actions">
-          {claim ? (
-            chiSelect && chowOptions.length > 1 ? (
-              <div className="chi-panel">
-                <div className="chi-panel-options">
-                  {chowOptions.map((o, i) => (
-                    <button key={i} className="chi-option" onClick={() => onClaim(o)}>
-                      {o.tiles.map((t, ti) => (
-                        <TileFace key={ti} tile={t} size="small" seat="bottom" kind="hand" />
-                      ))}
-                    </button>
-                  ))}
-                </div>
-                <button className="chi-back" onClick={() => setChiSelect(false)}>
-                  <img src="/tiles/chi_pannel_back_up1.png" alt="Back" />
-                </button>
-              </div>
-            ) : (
-              <>
-                {otherOptions.map((o, i) => (
-                  <ActionButton
-                    key={i}
-                    src={`/tiles/${o.type === "hu" ? "win" : o.type === "pung" ? "pung" : "kong"}_up_0.png`}
-                    alt={o.type === "hu" ? "Win" : o.type === "pung" ? "Pong" : "Kong"}
-                    onClick={() => onClaim(o)}
-                  />
-                ))}
-                {chowOptions.length > 0 && (
-                  <ActionButton
-                    src="/tiles/chow_up_0.png"
-                    alt="Chow"
-                    onClick={() => (chowOptions.length > 1 ? setChiSelect(true) : onClaim(chowOptions[0]))}
-                  />
-                )}
-                <ActionButton src="/tiles/pass_up_0.png" alt="Pass" onClick={onPass} />
-              </>
-            )
-          ) : myTurn ? (
-            <>
-              {canWin && <ActionButton src="/tiles/self_drawn_up_0.png" alt="Win" onClick={onSelfDrawWin} />}
-              <button className="btn" onClick={onDiscard} disabled={selectedIndex === null}>
-                Discard
-              </button>
-              {myHand.filter((t) => t < 41).length < maxHandSize(myMelds) && (
-                <button className="btn secondary" onClick={onDraw}>
-                  Draw
-                </button>
-              )}
-            </>
-          ) : (
-            <span className="muted">Waiting for {seats.find((p) => p?.seat === game.turnSeat)?.name ?? "player"}...</span>
-          )}
+        <div className="seat-discards">
+          <DiscardRow tiles={bottom?.discards ?? []} side="bottom" />
         </div>
 
         <div className="seat-bottom">

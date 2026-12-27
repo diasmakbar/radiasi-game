@@ -202,7 +202,7 @@ export default function Gallery() {
               </button>
             </div>
             <button className="chi-back">
-              <img src="/tiles/chi_pannel_back_up1.png" alt="Back" />
+              <img src="/tiles/chi_pannel_back_up0.png" alt="Back" />
             </button>
           </div>
         </Item>
@@ -464,7 +464,11 @@ export default function Gallery() {
                     </div>
                     <DiscardRow tiles={DISCARDS.slice(0, 3)} side="right" />
                   </div>
-                  <DiscardRow tiles={DISCARDS.slice(0, 5)} side="bottom" />
+                  <div className="table-actions">
+                    <ActionButton src="/tiles/chow_up_0.png" alt="Chow" onClick={() => {}} />
+                    <ActionButton src="/tiles/pung_up_0.png" alt="Pong" onClick={() => {}} />
+                    <ActionButton src="/tiles/pass_up_0.png" alt="Pass" onClick={() => {}} />
+                  </div>
                 </div>
               </div>
               <div className="seat-right">
@@ -478,10 +482,8 @@ export default function Gallery() {
                   ))}
                 </div>
               </div>
-              <div className="table-actions">
-                <ActionButton src="/tiles/chow_up_0.png" alt="Chow" onClick={() => {}} />
-                <ActionButton src="/tiles/pung_up_0.png" alt="Pong" onClick={() => {}} />
-                <ActionButton src="/tiles/pass_up_0.png" alt="Pass" onClick={() => {}} />
+              <div className="seat-discards">
+                <DiscardRow tiles={DISCARDS.slice(0, 5)} side="bottom" />
               </div>
               <div className="seat-bottom">
                 <div className="seat-label active">

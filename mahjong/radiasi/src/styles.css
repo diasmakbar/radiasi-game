@@ -209,6 +209,14 @@ button:disabled {
   gap: 4px;
 }
 
+.seat-discards {
+  grid-area: actions;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 0;
+}
+
 .seat-bottom {
   grid-area: bottom;
   display: flex;
@@ -237,6 +245,11 @@ button:disabled {
 .seat-label .muted {
   color: #fff;
   font-weight: inherit;
+}
+
+.seat-label .btn.ghost {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.5);
 }
 
 .hand-backs {
@@ -278,8 +291,9 @@ button:disabled {
 
 .table-center {
   grid-area: center;
+  align-self: stretch;
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: center;
   min-width: 0;
   min-height: 0;
@@ -296,13 +310,21 @@ button:disabled {
   justify-content: space-between;
 }
 
+.center-discards > .discard-row.top {
+  align-self: center;
+}
+
+.center-discards > .discard-row.bottom {
+  align-self: center;
+}
+
 .center-mid {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 2px;
   width: 100%;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
 }
 
 .center-tile {
@@ -345,9 +367,38 @@ button:disabled {
   gap: 0;
 }
 
-.discard-row.left .discard-line,
+.discard-row.top .discard-line {
+  gap: var(--discard-gap-top, 0px);
+}
+
+.discard-row.bottom .discard-line {
+  gap: var(--discard-gap-bottom, 0px);
+}
+
+.discard-row.left .discard-line {
+  flex-direction: column;
+  gap: 0;
+}
+
 .discard-row.right .discard-line {
   flex-direction: column;
+  gap: 0;
+}
+
+.discard-row.left .discard-line > * + * {
+  margin-top: var(--discard-overlap-left, -6px);
+}
+
+.discard-row.right .discard-line > * + * {
+  margin-top: var(--discard-overlap-right, -6px);
+}
+
+.discard-row.left {
+  margin-left: var(--discard-edge-gap-left, 0px);
+}
+
+.discard-row.right {
+  margin-right: var(--discard-edge-gap-right, 0px);
 }
 
 .tile-face {
@@ -443,10 +494,14 @@ button:disabled {
   height: var(--face-discard-top-height, 82.9%);
 }
 
-.tile-face.kind-discard.seat-left .tile-face-area,
+.tile-face.kind-discard.seat-left .tile-face-area {
+  top: var(--face-discard-left-top, 0%);
+  height: var(--face-discard-left-height, 73.6%);
+}
+
 .tile-face.kind-discard.seat-right .tile-face-area {
-  top: var(--face-discard-side-top, 0%);
-  height: var(--face-discard-side-height, 73.6%);
+  top: var(--face-discard-right-top, 0%);
+  height: var(--face-discard-right-height, 73.6%);
 }
 
 .tile-face.seat-claim .tile-face-area {
@@ -464,25 +519,43 @@ button:disabled {
 .tile-face.kind-hand .tile-glyph {
   width: var(--glyph-scale, 70%);
   height: var(--glyph-scale, 70%);
-  transform: translateY(var(--glyph-offset-hand, 0px));
+  transform: translateY(var(--glyph-offset-hand, 0%));
 }
 
 .tile-face.small .tile-glyph {
   width: var(--glyph-scale-small, 66.5%);
   height: var(--glyph-scale-small, 66.5%);
-  transform: translateY(var(--glyph-offset-small, 0px));
+  transform: translateY(var(--glyph-offset-small, 0%));
 }
 
-.tile-face.kind-discard .tile-glyph {
-  width: var(--glyph-scale-discard, 90%);
-  height: var(--glyph-scale-discard, 90%);
-  transform: translateY(var(--glyph-offset-discard, 0px));
+.tile-face.kind-discard.seat-top .tile-glyph {
+  width: var(--glyph-scale-discard-top, 70%);
+  height: var(--glyph-scale-discard-top, 70%);
+  transform: translateY(var(--glyph-offset-discard-top, 0%));
+}
+
+.tile-face.kind-discard.seat-bottom .tile-glyph {
+  width: var(--glyph-scale-discard-bottom, 70%);
+  height: var(--glyph-scale-discard-bottom, 70%);
+  transform: translateY(var(--glyph-offset-discard-bottom, 0%));
+}
+
+.tile-face.kind-discard.seat-left .tile-glyph {
+  width: var(--glyph-scale-discard-left, 70%);
+  height: var(--glyph-scale-discard-left, 70%);
+  transform: translateY(var(--glyph-offset-discard-left, 0%));
+}
+
+.tile-face.kind-discard.seat-right .tile-glyph {
+  width: var(--glyph-scale-discard-right, 70%);
+  height: var(--glyph-scale-discard-right, 70%);
+  transform: translateY(var(--glyph-offset-discard-right, 0%));
 }
 
 .tile-face.kind-claim .tile-glyph {
-  width: var(--glyph-scale-claim, 90%);
-  height: var(--glyph-scale-claim, 90%);
-  transform: translateY(var(--glyph-offset-claim, 0px));
+  width: var(--glyph-scale-claim, 80%);
+  height: var(--glyph-scale-claim, 80%);
+  transform: translateY(var(--glyph-offset-claim, 0%));
 }
 
 .tile-face.selected {
@@ -494,7 +567,9 @@ button:disabled {
 }
 
 .table-actions {
-  grid-area: actions;
+  justify-self: center;
+  width: fit-content;
+  max-width: 100%;
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
@@ -533,9 +608,10 @@ button:disabled {
 
 .action-btn-label {
   position: relative;
-  height: var(--action-btn-label-h, 42px);
-  width: auto;
-  max-width: 90%;
+  width: var(--action-btn-label-w, 56px);
+  height: var(--action-btn-label-h, 36px);
+  object-fit: contain;
+  display: block;
 }
 
 .action-btn:active .action-btn-label {

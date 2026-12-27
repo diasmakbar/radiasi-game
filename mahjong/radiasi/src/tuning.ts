@@ -8,8 +8,9 @@ export const TUNING = {
     handHeight: 69,
     discardWidth: 30,
     discardHeight: 46,
-    sideDiscardWidth: 42,
-    sideDiscardHeight: 24,
+    // Side discards are the rotated equivalent of the top/bottom discard box.
+    sideDiscardWidth: 46,
+    sideDiscardHeight: 30,
     smallWidth: 26,
     smallHeight: 40,
     claimWidth: 64,
@@ -20,16 +21,22 @@ export const TUNING = {
   glyph: {
     hand: 70,
     small: 66.5,
-    discard: 70,
-    claim: 80,
+    discardTop: 70,
+    discardBottom: 70,
+    discardLeft: 70,
+    discardRight: 70,
+    claim: 70,
   },
 
-  // Glyph vertical nudge in px. Positive = down, negative = up.
+  // Glyph vertical nudge, as a % of the glyph height. Positive = down, negative = up.
   glyphOffset: {
-    hand: 0,
+    hand: 5,
     small: 0,
-    discard: -5,
-    claim: 0,
+    discardTop: -10,
+    discardBottom: -5,
+    discardLeft: -15,
+    discardRight: -15,
+    claim: 10,
   },
 
   // Face region of each baipai, as % of the tile box (top + height)
@@ -38,12 +45,14 @@ export const TUNING = {
     handHeight: 80.6,
     smallTop: 19.4,
     smallHeight: 80.6,
-    discardBottomTop: 0,
-    discardBottomHeight: 82.3,
     discardTopTop: 0,
     discardTopHeight: 82.9,
-    discardSideTop: 0,
-    discardSideHeight: 73.6,
+    discardBottomTop: 0,
+    discardBottomHeight: 82.3,
+    discardLeftTop: 0,
+    discardLeftHeight: 73.6,
+    discardRightTop: 0,
+    discardRightHeight: 73.6,
     claimTop: 14.5,
     claimHeight: 85.5,
   },
@@ -55,11 +64,30 @@ export const TUNING = {
     right: 10,
   },
 
+  // Gap between adjacent top/bottom discard tiles (px).
+  discardGap: {
+    top: 0,
+    bottom: 0,
+  },
+
+  // Overlap between stacked left/right discard tiles (px). Negative hides the green strip.
+  discardOverlap: {
+    left: -8,
+    right: -8,
+  },
+
+  // Pull left/right discard columns toward their hand (px). Negative = closer.
+  discardEdgeGap: {
+    left: -50,
+    right: -50,
+  },
+
   // Action buttons (chow / pong / kong / pass / win)
   actionButton: {
     width: 72,
     height: 68,
-    labelHeight: 42,
+    labelWidth: 56,
+    labelHeight: 36,
   },
 
   // Chi select panel
@@ -97,24 +125,32 @@ export function applyTuning() {
 
   root.setProperty("--glyph-scale", pct(t.glyph.hand))
   root.setProperty("--glyph-scale-small", pct(t.glyph.small))
-  root.setProperty("--glyph-scale-discard", pct(t.glyph.discard))
+  root.setProperty("--glyph-scale-discard-top", pct(t.glyph.discardTop))
+  root.setProperty("--glyph-scale-discard-bottom", pct(t.glyph.discardBottom))
+  root.setProperty("--glyph-scale-discard-left", pct(t.glyph.discardLeft))
+  root.setProperty("--glyph-scale-discard-right", pct(t.glyph.discardRight))
   root.setProperty("--glyph-scale-claim", pct(t.glyph.claim))
 
-  root.setProperty("--glyph-offset-hand", px(t.glyphOffset.hand))
-  root.setProperty("--glyph-offset-small", px(t.glyphOffset.small))
-  root.setProperty("--glyph-offset-discard", px(t.glyphOffset.discard))
-  root.setProperty("--glyph-offset-claim", px(t.glyphOffset.claim))
+  root.setProperty("--glyph-offset-hand", pct(t.glyphOffset.hand))
+  root.setProperty("--glyph-offset-small", pct(t.glyphOffset.small))
+  root.setProperty("--glyph-offset-discard-top", pct(t.glyphOffset.discardTop))
+  root.setProperty("--glyph-offset-discard-bottom", pct(t.glyphOffset.discardBottom))
+  root.setProperty("--glyph-offset-discard-left", pct(t.glyphOffset.discardLeft))
+  root.setProperty("--glyph-offset-discard-right", pct(t.glyphOffset.discardRight))
+  root.setProperty("--glyph-offset-claim", pct(t.glyphOffset.claim))
 
   root.setProperty("--face-hand-top", pct(t.face.handTop))
   root.setProperty("--face-hand-height", pct(t.face.handHeight))
   root.setProperty("--face-small-top", pct(t.face.smallTop))
   root.setProperty("--face-small-height", pct(t.face.smallHeight))
-  root.setProperty("--face-discard-bottom-top", pct(t.face.discardBottomTop))
-  root.setProperty("--face-discard-bottom-height", pct(t.face.discardBottomHeight))
   root.setProperty("--face-discard-top-top", pct(t.face.discardTopTop))
   root.setProperty("--face-discard-top-height", pct(t.face.discardTopHeight))
-  root.setProperty("--face-discard-side-top", pct(t.face.discardSideTop))
-  root.setProperty("--face-discard-side-height", pct(t.face.discardSideHeight))
+  root.setProperty("--face-discard-bottom-top", pct(t.face.discardBottomTop))
+  root.setProperty("--face-discard-bottom-height", pct(t.face.discardBottomHeight))
+  root.setProperty("--face-discard-left-top", pct(t.face.discardLeftTop))
+  root.setProperty("--face-discard-left-height", pct(t.face.discardLeftHeight))
+  root.setProperty("--face-discard-right-top", pct(t.face.discardRightTop))
+  root.setProperty("--face-discard-right-height", pct(t.face.discardRightHeight))
   root.setProperty("--face-claim-top", pct(t.face.claimTop))
   root.setProperty("--face-claim-height", pct(t.face.claimHeight))
 
@@ -122,8 +158,16 @@ export function applyTuning() {
   root.setProperty("--drawn-left", px(t.drawn.left))
   root.setProperty("--drawn-right", px(t.drawn.right))
 
+  root.setProperty("--discard-gap-top", px(t.discardGap.top))
+  root.setProperty("--discard-gap-bottom", px(t.discardGap.bottom))
+  root.setProperty("--discard-overlap-left", px(t.discardOverlap.left))
+  root.setProperty("--discard-overlap-right", px(t.discardOverlap.right))
+  root.setProperty("--discard-edge-gap-left", px(t.discardEdgeGap.left))
+  root.setProperty("--discard-edge-gap-right", px(t.discardEdgeGap.right))
+
   root.setProperty("--action-btn-w", px(t.actionButton.width))
   root.setProperty("--action-btn-h", px(t.actionButton.height))
+  root.setProperty("--action-btn-label-w", px(t.actionButton.labelWidth))
   root.setProperty("--action-btn-label-h", px(t.actionButton.labelHeight))
 
   root.setProperty("--chi-panel-padding", px(t.chiPanel.padding))
