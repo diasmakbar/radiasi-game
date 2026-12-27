@@ -1,5 +1,6 @@
 import type { Tile, TilePrefix } from "../lib/tiles"
 import { tileImage, tileName } from "../lib/tiles"
+import { TUNING } from "../tuning"
 
 export type SeatSide = "bottom" | "top" | "left" | "right" | "claim"
 
@@ -94,7 +95,7 @@ export function TileBack({ side }: { side: "top" | "left" | "right" }) {
   return <img className={`tile-back ${side}`} src={src} alt="" aria-hidden="true" />
 }
 
-export const DISCARD_PER_ROW = 6
+export const DISCARD_PER_ROW = TUNING.discardPerRow
 
 export function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bottom" | "left" | "right" }) {
   if (tiles.length === 0) return null

@@ -9,23 +9,7 @@
   --danger: #a33a2a;
   --tile-w: 44px;
   --tile-h: 55px;
-  /* Face region of each baipai, measured from the green strip. Tune to move the glyph. */
-  --face-hand-top: 19.4%;
-  --face-hand-height: 80.6%;
-  --face-small-top: 19.4%;
-  --face-small-height: 80.6%;
-  --face-discard-bottom-top: 0%;
-  --face-discard-bottom-height: 82.3%;
-  --face-discard-top-top: 0%;
-  --face-discard-top-height: 82.9%;
-  --face-discard-side-top: 0%;
-  --face-discard-side-height: 73.6%;
-  --face-claim-top: 14.5%;
-  --face-claim-height: 85.5%;
-  --glyph-scale: 70%;
-  --glyph-scale-small: 66.5%;
-  --glyph-scale-discard: 90%;
-  --glyph-scale-claim: 90%;
+  /* Tile sizes, glyph scales, face regions and margins live in src/tuning.ts. */
 }
 
 * {
@@ -240,7 +224,7 @@ button:disabled {
   display: flex;
   gap: 8px;
   align-items: baseline;
-  font-size: 13px;
+  font-size: var(--seat-label-size, 13px);
   font-weight: 500;
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
@@ -382,42 +366,42 @@ button:disabled {
 }
 
 .tile-face.hand {
-  width: 44px;
-  height: 69px;
+  width: var(--tile-hand-w, 44px);
+  height: var(--tile-hand-h, 69px);
 }
 
 .tile-face.discard {
-  width: 30px;
-  height: 46px;
+  width: var(--tile-discard-w, 30px);
+  height: var(--tile-discard-h, 46px);
 }
 
 .tile-face.small {
-  width: 26px;
-  height: 40px;
+  width: var(--tile-small-w, 26px);
+  height: var(--tile-small-h, 40px);
 }
 
 .tile-face.claim {
-  width: 64px;
-  height: 98px;
+  width: var(--tile-claim-w, 64px);
+  height: var(--tile-claim-h, 98px);
 }
 
 .tile-face.drawn-both {
-  margin-left: 10px;
-  margin-right: 10px;
+  margin-left: var(--drawn-both, 10px);
+  margin-right: var(--drawn-both, 10px);
 }
 
 .tile-face.drawn-left {
-  margin-right: 10px;
+  margin-right: var(--drawn-left, 10px);
 }
 
 .tile-face.drawn-right {
-  margin-left: 10px;
+  margin-left: var(--drawn-right, 10px);
 }
 
 .tile-face.discard.seat-left,
 .tile-face.discard.seat-right {
-  width: 42px;
-  height: 24px;
+  width: var(--tile-side-discard-w, 42px);
+  height: var(--tile-side-discard-h, 24px);
 }
 
 .tile-face .tile-body {
@@ -440,34 +424,34 @@ button:disabled {
 }
 
 .tile-face.kind-hand.seat-bottom .tile-face-area {
-  top: var(--face-hand-top);
-  height: var(--face-hand-height);
+  top: var(--face-hand-top, 19.4%);
+  height: var(--face-hand-height, 80.6%);
 }
 
 .tile-face.small .tile-face-area {
-  top: var(--face-small-top);
-  height: var(--face-small-height);
+  top: var(--face-small-top, 19.4%);
+  height: var(--face-small-height, 80.6%);
 }
 
 .tile-face.kind-discard.seat-bottom .tile-face-area {
-  top: var(--face-discard-bottom-top);
-  height: var(--face-discard-bottom-height);
+  top: var(--face-discard-bottom-top, 0%);
+  height: var(--face-discard-bottom-height, 82.3%);
 }
 
 .tile-face.kind-discard.seat-top .tile-face-area {
-  top: var(--face-discard-top-top);
-  height: var(--face-discard-top-height);
+  top: var(--face-discard-top-top, 0%);
+  height: var(--face-discard-top-height, 82.9%);
 }
 
 .tile-face.kind-discard.seat-left .tile-face-area,
 .tile-face.kind-discard.seat-right .tile-face-area {
-  top: var(--face-discard-side-top);
-  height: var(--face-discard-side-height);
+  top: var(--face-discard-side-top, 0%);
+  height: var(--face-discard-side-height, 73.6%);
 }
 
 .tile-face.seat-claim .tile-face-area {
-  top: var(--face-claim-top);
-  height: var(--face-claim-height);
+  top: var(--face-claim-top, 14.5%);
+  height: var(--face-claim-height, 85.5%);
 }
 
 .tile-face .tile-glyph {
@@ -478,19 +462,23 @@ button:disabled {
 }
 
 .tile-face.kind-hand .tile-glyph {
-  width: var(--glyph-scale);
-  height: var(--glyph-scale);
+  width: var(--glyph-scale, 70%);
+  height: var(--glyph-scale, 70%);
 }
 
 .tile-face.small .tile-glyph {
-  width: var(--glyph-scale-small);
-  height: var(--glyph-scale-small);
+  width: var(--glyph-scale-small, 66.5%);
+  height: var(--glyph-scale-small, 66.5%);
 }
 
-.tile-face.kind-discard .tile-glyph,
+.tile-face.kind-discard .tile-glyph {
+  width: var(--glyph-scale-discard, 90%);
+  height: var(--glyph-scale-discard, 90%);
+}
+
 .tile-face.kind-claim .tile-glyph {
-  width: var(--glyph-scale-discard);
-  height: var(--glyph-scale-discard);
+  width: var(--glyph-scale-claim, 90%);
+  height: var(--glyph-scale-claim, 90%);
 }
 
 .tile-face.selected {
@@ -520,8 +508,8 @@ button:disabled {
 
 .action-btn {
   position: relative;
-  width: 72px;
-  height: 68px;
+  width: var(--action-btn-w, 72px);
+  height: var(--action-btn-h, 68px);
   background: none;
   border: none;
   padding: 0;
@@ -541,7 +529,7 @@ button:disabled {
 
 .action-btn-label {
   position: relative;
-  height: 42px;
+  height: var(--action-btn-label-h, 42px);
   width: auto;
   max-width: 90%;
 }
@@ -554,8 +542,8 @@ button:disabled {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
+  gap: var(--chi-panel-gap, 10px);
+  padding: var(--chi-panel-padding, 8px) 12px;
   background: rgba(0, 0, 0, 0.1);
   border-radius: 8px;
 }
@@ -564,7 +552,7 @@ button:disabled {
   position: relative;
   z-index: 1;
   display: flex;
-  gap: 10px;
+  gap: var(--chi-panel-gap, 10px);
 }
 
 .chi-option {
@@ -592,7 +580,7 @@ button:disabled {
 }
 
 .chi-back img {
-  height: 40px;
+  height: var(--chi-back-h, 40px);
   width: auto;
   display: block;
 }
