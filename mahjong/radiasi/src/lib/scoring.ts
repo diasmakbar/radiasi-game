@@ -438,7 +438,7 @@ function isTerminalOrHonorPung(melds: Tile[][]): boolean {
 
 function isFourConcealedPungs(melds: Tile[][], concealed: boolean): boolean {
   if (!concealed) return false
-  return melds.every((m) => isPung(m) || m.length === 4)
+  return melds.length > 0 && melds.every((m) => isPung(m) || m.length === 4)
 }
 
 function isThreeConcealedPungs(melds: Tile[][]): boolean {
@@ -543,7 +543,10 @@ export function scoreHand(hand: Tile[], melds: Meld[], ctx: ScoreContext): Score
   const add = (id: number) => hits.push(fan(id))
 
   const concealedTiles = hand.filter((t) => t < 41)
-  const decomps = findDecompositions(concealedTiles)
+  // A Seven Pairs hand has no chows/pungs, so do not let a chow decomposition
+  // (e.g. 11223344556677 -> 123,123,456,456,77) add chow-based fans.
+  const sevenPairsHand = isSevenPairs(concealedTiles) && melds.length === 0
+  const decomps = sevenPairsHand ? [] : findDecompositions(concealedTiles)
   const decomp = decomps[0]
   const allMelds = decomp ? [...meldTiles(melds), ...decomp.melds] : meldTiles(melds)
   const pair = decomp ? decomp.pair : -1
