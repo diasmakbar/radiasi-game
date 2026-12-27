@@ -324,6 +324,21 @@ export default function Gallery() {
         </Item>
       </Section>
 
+      <Section title="Room states">
+        <Item name="Room not found card">
+          <div className="card" style={{ maxWidth: 300 }}>
+            <h1 className="title">Room not found</h1>
+            <p className="subtitle">Room not found.</p>
+            <button className="btn">Back to lobby</button>
+          </div>
+        </Item>
+        <Item name="Loading room card">
+          <div className="card" style={{ maxWidth: 300 }}>
+            <p className="muted">Loading room...</p>
+          </div>
+        </Item>
+      </Section>
+
       <Section title="Waiting room">
         <Item name="waiting card (host)">
           <div className="card" style={{ maxWidth: 320 }}>
