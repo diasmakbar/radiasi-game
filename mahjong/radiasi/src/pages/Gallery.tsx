@@ -209,18 +209,25 @@ export default function Gallery() {
       </Section>
 
       <Section title="Melds and flowers">
-        <Item name="meld-row (chow, pong, kong)">
+        <Item name="meld-row (claimed chow, pong, kong with rotated tile)">
           <div className="meld-row">
             <TileFace tile={1} size="small" />
             <TileFace tile={2} size="small" />
-            <TileFace tile={3} size="small" />
+            <TileFace tile={3} size="small" rotated />
             <TileFace tile={11} size="small" />
             <TileFace tile={11} size="small" />
-            <TileFace tile={11} size="small" />
+            <TileFace tile={11} size="small" rotated />
             <TileFace tile={21} size="small" />
             <TileFace tile={21} size="small" />
             <TileFace tile={21} size="small" />
-            <TileFace tile={21} size="small" />
+            <TileFace tile={21} size="small" rotated />
+          </div>
+        </Item>
+        <Item name="meld-row (concealed, no rotated tile)">
+          <div className="meld-row">
+            <TileFace tile={4} size="small" />
+            <TileFace tile={5} size="small" />
+            <TileFace tile={6} size="small" />
           </div>
         </Item>
         <Item name="meld-row (flowers)">

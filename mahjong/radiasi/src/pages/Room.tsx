@@ -5,7 +5,8 @@ import type { GameState, PlayerState } from "../lib/types"
 import type { Tile } from "../lib/tiles"
 import { tileName, sortTiles } from "../lib/tiles"
 import { getWaits, isWinningHand } from "../lib/hand"
-import { scoreHand } from "../lib/scoring"
+import { scoreHand, FAN_NAMES, FAN_VALUES } from "../lib/scoring"
+import { FAN_EXAMPLES } from "../lib/fanExamples"
 import {
   startGame,
   discardTile,
@@ -23,7 +24,7 @@ import {
   maxHandSize,
 } from "../lib/room"
 import HelpModal from "../components/HelpModal"
-import { TileFace, TileBack, DiscardRow, ActionButton } from "../components/Tile"
+import { TileFace, TileBack, DiscardRow, ActionButton, MeldRow } from "../components/Tile"
 
 export default function Room({ roomId }: { roomId: string }) {
   const [game, setGame] = useState<GameState | null>(null)
@@ -31,9 +32,10 @@ export default function Room({ roomId }: { roomId: string }) {
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [chiSelect, setChiSelect] = useState(false)
   const [expandedWinner, setExpandedWinner] = useState(false)
+  const [dismissedEnd, setDismissedEnd] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const [showSituation, setShowSituation] = useState(false)
-  const [showAnalyse, setShowAnalyse] = useState(false)
+  const [showFaanList, setShowFaanList] = useState(false)
   const [showVisible, setShowVisible] = useState(false)
 
   const playerName = (history.state as { playerName?: string } | null)?.playerName || "Player"
@@ -137,6 +139,10 @@ export default function Room({ roomId }: { roomId: string }) {
   }, [game?.pendingClaim?.tile, game?.pendingClaim?.playerId])
 
   useEffect(() => {
+    if (game?.status === "playing") setDismissedEnd(false)
+  }, [game?.status, game?.gameInRound])
+
+  useEffect(() => {
     if (!game || game.status !== "playing") return
     if (game.pendingClaim) {
       const p = game.players[game.pendingClaim.playerId]
@@ -218,7 +224,9 @@ export default function Room({ roomId }: { roomId: string }) {
   const claim = game.pendingClaim && game.pendingClaim.playerId === playerId ? game.pendingClaim : null
   const chowOptions = claim ? claim.options.filter((o) => o.type === "chow") : []
   const otherOptions = claim ? claim.options.filter((o) => o.type !== "chow") : []
-  const visibleTiles = Object.values(game.players).flatMap((p) => [...p.discards, ...p.melds.flatMap((m) => m.tiles)])
+  const visibleTiles = sortTiles(
+    Object.values(game.players).flatMap((p) => [...p.discards, ...p.melds.flatMap((m) => m.tiles)])
+  )
 
   const score = me && complete
     ? scoreHand(myHand, myMelds, winContext(game, me, false))
@@ -238,8 +246,8 @@ export default function Room({ roomId }: { roomId: string }) {
           <button className="btn ghost" onClick={() => setShowSituation(true)}>
             Situation
           </button>
-          <button className="btn ghost" onClick={() => setShowAnalyse(true)}>
-            Analyse
+          <button className="btn ghost" onClick={() => setShowFaanList(true)}>
+            Faan List
           </button>
           <button className="btn ghost" onClick={() => setShowVisible(true)}>
             Visible
@@ -254,6 +262,20 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-top">
           {top && (
             <>
+              {game.status === "ended" ? (
+                <div className="meld-row">
+                  {sortTiles(top.hand).map((t, i) => (
+                    <TileFace key={i} tile={t} size="small" />
+                  ))}
+                </div>
+              ) : (
+                <div className="hand-backs">
+                  {top.hand.map((_, i) => (
+                    <TileBack key={i} side="top" />
+                  ))}
+                </div>
+              )}
+              <MeldRow melds={top.melds} />
               <div className={`seat-label${game.turnSeat === top.seat ? " active" : ""}`}>
                 <span>{top.name}{top.isBot ? " (bot)" : ""}</span>
                 <span className="muted">{["East", "South", "West", "North"][(top.seat - game.dealerSeat + 4) % 4]} · {top.score}</span>
@@ -263,16 +285,6 @@ export default function Room({ roomId }: { roomId: string }) {
                   </button>
                 )}
               </div>
-              <div className="hand-backs">
-                {top.hand.map((_, i) => (
-                  <TileBack key={i} side="top" />
-                ))}
-              </div>
-              {top.melds.length > 0 && (
-                <div className="meld-row">
-                  {top.melds.flatMap((m, mi) => m.tiles.map((t, ti) => <TileFace key={`${mi}-${ti}`} tile={t} size="small" />))}
-                </div>
-              )}
             </>
           )}
         </div>
@@ -280,26 +292,35 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-left">
           {left && (
             <>
-              <div className={`seat-label${game.turnSeat === left.seat ? " active" : ""}`}>
-                <span>{left.name}{left.isBot ? " (bot)" : ""}</span>
-                <span className="muted">{["East", "South", "West", "North"][(left.seat - game.dealerSeat + 4) % 4]} · {left.score}</span>
-                {!left.isBot && (
-                  <button className="btn ghost kick-btn" onClick={() => onKick(left.id)}>
-                    Kick
-                  </button>
-                )}
-              </div>
-              <div className="hand-backs vertical">
-                {left.hand.map((_, i) => (
-                  <TileBack key={i} side="left" />
-                ))}
-              </div>
-              {left.melds.length > 0 && (
+              {game.status === "ended" ? (
                 <div className="meld-row">
-                  {left.melds.flatMap((m, mi) => m.tiles.map((t, ti) => <TileFace key={`${mi}-${ti}`} tile={t} size="small" />))}
+                  {sortTiles(left.hand).map((t, i) => (
+                    <TileFace key={i} tile={t} size="small" />
+                  ))}
+                </div>
+              ) : (
+                <div className="hand-backs vertical">
+                  {left.hand.map((_, i) => (
+                    <TileBack key={i} side="left" />
+                  ))}
                 </div>
               )}
+              <MeldRow melds={left.melds} />
             </>
+          )}
+        </div>
+
+        <div className="seat-left-label">
+          {left && (
+            <div className={`seat-label rotate-cw${game.turnSeat === left.seat ? " active" : ""}`}>
+              <span>{left.name}{left.isBot ? " (bot)" : ""}</span>
+              <span className="muted">{["East", "South", "West", "North"][(left.seat - game.dealerSeat + 4) % 4]} · {left.score}</span>
+              {!left.isBot && (
+                <button className="btn ghost kick-btn" onClick={() => onKick(left.id)}>
+                  Kick
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -376,26 +397,35 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-right">
           {right && (
             <>
-              <div className={`seat-label${game.turnSeat === right.seat ? " active" : ""}`}>
-                <span>{right.name}{right.isBot ? " (bot)" : ""}</span>
-                <span className="muted">{["East", "South", "West", "North"][(right.seat - game.dealerSeat + 4) % 4]} · {right.score}</span>
-                {!right.isBot && (
-                  <button className="btn ghost kick-btn" onClick={() => onKick(right.id)}>
-                    Kick
-                  </button>
-                )}
-              </div>
-              <div className="hand-backs vertical">
-                {right.hand.map((_, i) => (
-                  <TileBack key={i} side="right" />
-                ))}
-              </div>
-              {right.melds.length > 0 && (
+              {game.status === "ended" ? (
                 <div className="meld-row">
-                  {right.melds.flatMap((m, mi) => m.tiles.map((t, ti) => <TileFace key={`${mi}-${ti}`} tile={t} size="small" />))}
+                  {sortTiles(right.hand).map((t, i) => (
+                    <TileFace key={i} tile={t} size="small" />
+                  ))}
+                </div>
+              ) : (
+                <div className="hand-backs vertical">
+                  {right.hand.map((_, i) => (
+                    <TileBack key={i} side="right" />
+                  ))}
                 </div>
               )}
+              <MeldRow melds={right.melds} />
             </>
+          )}
+        </div>
+
+        <div className="seat-right-label">
+          {right && (
+            <div className={`seat-label rotate-ccw${game.turnSeat === right.seat ? " active" : ""}`}>
+              <span>{right.name}{right.isBot ? " (bot)" : ""}</span>
+              <span className="muted">{["East", "South", "West", "North"][(right.seat - game.dealerSeat + 4) % 4]} · {right.score}</span>
+              {!right.isBot && (
+                <button className="btn ghost kick-btn" onClick={() => onKick(right.id)}>
+                  Kick
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -404,6 +434,16 @@ export default function Room({ roomId }: { roomId: string }) {
         </div>
 
         <div className="seat-bottom">
+          {game.status === "ended" && (
+            <div className="ready-row">
+              <button className="btn" onClick={onNextGame}>
+                Ready
+              </button>
+              <button className="btn ghost" onClick={() => setDismissedEnd(false)}>
+                Show result
+              </button>
+            </div>
+          )}
           {bottom && (
             <div className={`seat-label${game.turnSeat === bottom.seat ? " active" : ""}`}>
               <span>{bottom.name}{bottom.isBot ? " (bot)" : ""}</span>
@@ -431,11 +471,7 @@ export default function Room({ roomId }: { roomId: string }) {
               ))}
             </div>
           )}
-          {myMelds.length > 0 && (
-            <div className="meld-row">
-              {myMelds.flatMap((m, mi) => m.tiles.map((t, ti) => <TileFace key={`${mi}-${ti}`} tile={t} size="small" />))}
-            </div>
-          )}
+          <MeldRow melds={myMelds} />
         </div>
       </div>
 
@@ -448,9 +484,12 @@ export default function Room({ roomId }: { roomId: string }) {
         </p>
       )}
 
-      {game.status === "ended" && (
+      {game.status === "ended" && !dismissedEnd && (
         <div className="modal-backdrop">
           <div className="modal" role="dialog" aria-modal="true" aria-labelledby="end-title">
+            <button className="modal-close" onClick={() => setDismissedEnd(true)} aria-label="Close">
+              ×
+            </button>
             <h2 id="end-title">Round complete</h2>
             <ul className="fan-list">
               {Object.values(game.players)
@@ -474,10 +513,8 @@ export default function Room({ roomId }: { roomId: string }) {
                             {game.winResult.hand.map((t, i) => (
                               <TileFace key={i} tile={t} size="small" />
                             ))}
-                            {game.winResult.melds.flatMap((m, mi) =>
-                              m.tiles.map((t, ti) => <TileFace key={`${mi}-${ti}`} tile={t} size="small" />)
-                            )}
                           </div>
+                          <MeldRow melds={game.winResult.melds} />
                           <ul className="fan-list">
                             {game.winResult.fans.map((f, i) => (
                               <li key={i}>
@@ -527,28 +564,28 @@ export default function Room({ roomId }: { roomId: string }) {
         </div>
       )}
 
-      {showAnalyse && (
-        <div className="modal-backdrop" onClick={() => setShowAnalyse(false)}>
-          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="ana-title" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setShowAnalyse(false)} aria-label="Close">
+      {showFaanList && (
+        <div className="modal-backdrop" onClick={() => setShowFaanList(false)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="faan-title" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowFaanList(false)} aria-label="Close">
               ×
             </button>
-            <h2 id="ana-title">Analyse</h2>
-            <p className="muted">Your hand: {myHand.map(tileName).join(", ")}</p>
-            <p className="muted">Waiting for: {waits.length > 0 ? waits.map(tileName).join(", ") : "not ready"}</p>
-            {score && (
-              <>
-                <p className="muted">Fan total: {score.total}</p>
-                <ul className="fan-list">
-                  {score.fans.map((f, i) => (
-                    <li key={i}>
-                      <span>{f.name}</span>
-                      <span>{f.value}</span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
+            <h2 id="faan-title">Faan List</h2>
+            <ul className="faan-list">
+              {FAN_NAMES.map((name, id) => (
+                <li key={id} className="faan-item">
+                  <div className="faan-head">
+                    <span className="faan-name">{name}</span>
+                    <span className="faan-value">{FAN_VALUES[id] ?? 0}</span>
+                  </div>
+                  <div className="meld-row">
+                    {(FAN_EXAMPLES[id] ?? []).map((t, i) => (
+                      <TileFace key={i} tile={t} size="small" />
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}

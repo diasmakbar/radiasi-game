@@ -286,7 +286,7 @@ export function applyClaim(game: GameState, playerId: string, option: ClaimOptio
   if (option.type === "pung") {
     remove(option.tiles[0])
     remove(option.tiles[0])
-    const meld: Meld = { type: "pung", tiles: [option.tiles[0], option.tiles[0], option.tiles[0]], concealed: false, claimedFrom: game.lastDiscard?.fromSeat }
+    const meld: Meld = { type: "pung", tiles: [option.tiles[0], option.tiles[0], option.tiles[0]], concealed: false, claimedFrom: game.lastDiscard?.fromSeat, claimedTile: option.tiles[0] }
     const players = { ...game.players, [playerId]: { ...p, hand: sortTiles(hand), melds: [...p.melds, meld], drawnTile: null } }
     return { ...game, players, turnSeat: p.seat, lastDiscard: null, pendingClaim: null, lastEvent: `${p.name} pong`, updatedAt: Date.now() }
   }
@@ -294,7 +294,7 @@ export function applyClaim(game: GameState, playerId: string, option: ClaimOptio
     remove(option.tiles[0])
     remove(option.tiles[0])
     remove(option.tiles[0])
-    const meld: Meld = { type: "kong", tiles: [option.tiles[0], option.tiles[0], option.tiles[0], option.tiles[0]], concealed: false, claimedFrom: game.lastDiscard?.fromSeat }
+    const meld: Meld = { type: "kong", tiles: [option.tiles[0], option.tiles[0], option.tiles[0], option.tiles[0]], concealed: false, claimedFrom: game.lastDiscard?.fromSeat, claimedTile: option.tiles[0] }
     const players = { ...game.players, [playerId]: { ...p, hand: sortTiles(hand), melds: [...p.melds, meld], drawnTile: null } }
     return drawTile({ ...game, players, turnSeat: p.seat, lastDiscard: null, pendingClaim: null, lastEvent: `${p.name} kong` }, playerId)
   }
@@ -303,7 +303,7 @@ export function applyClaim(game: GameState, playerId: string, option: ClaimOptio
     const claimed = tiles.find((t) => t === game.lastDiscard?.tile) ?? tiles[0]
     const rest = tiles.filter((t) => t !== claimed)
     for (const t of rest) remove(t)
-    const meld: Meld = { type: "chow", tiles: sortTiles(tiles), concealed: false, claimedFrom: game.lastDiscard?.fromSeat }
+    const meld: Meld = { type: "chow", tiles: sortTiles(tiles), concealed: false, claimedFrom: game.lastDiscard?.fromSeat, claimedTile: claimed }
     const players = { ...game.players, [playerId]: { ...p, hand: sortTiles(hand), melds: [...p.melds, meld], drawnTile: null } }
     return { ...game, players, turnSeat: p.seat, lastDiscard: null, pendingClaim: null, lastEvent: `${p.name} chow`, updatedAt: Date.now() }
   }
@@ -336,22 +336,34 @@ export function canWinWithFan(game: GameState, p: PlayerState, selfDrawn: boolea
 export function declareWin(game: GameState, playerId: string, selfDrawn: boolean, chuckerSeat?: Seat, extra?: Partial<ScoreContext>): GameState {
   const p = game.players[playerId]
   if (!p) return game
-  const result = scoreHand(p.hand, p.melds, winContext(game, p, selfDrawn, extra))
+  // The winning tile is not in the hand yet when winning on a discard; add it so the
+  // hand has 14 tiles and can be decomposed (otherwise scoring sees a 13-tile hand).
+  const winningTile = selfDrawn ? undefined : game.lastDiscard?.tile
+  const hand = winningTile !== undefined ? sortTiles([...p.hand, winningTile]) : p.hand
+  const result = scoreHand(hand, p.melds, winContext(game, { ...p, hand }, selfDrawn, extra))
   if (!result.meetsMinimum) return game
   const players = { ...game.players }
   const total = result.total
   if (selfDrawn) {
-    players[playerId] = { ...p, score: p.score + (8 + total) * 3 }
+    players[playerId] = { ...p, hand, score: p.score + (8 + total) * 3 }
     for (const other of Object.values(players)) {
       if (other.id === playerId) continue
       players[other.id] = { ...other, score: other.score - (8 + total) }
     }
   } else {
-    players[playerId] = { ...p, score: p.score + 8 * 3 + total }
+    players[playerId] = { ...p, hand, score: p.score + 8 * 3 + total }
     for (const other of Object.values(players)) {
       if (other.id === playerId) continue
       const pay = other.seat === chuckerSeat ? 8 + total : 8
       players[other.id] = { ...other, score: other.score - pay }
+    }
+    // The claimed tile moves from the discarder's pile into the winner's hand.
+    const chucker = Object.values(players).find((x) => x.seat === chuckerSeat)
+    if (chucker && winningTile !== undefined) {
+      const discards = chucker.discards.slice()
+      const idx = discards.lastIndexOf(winningTile)
+      if (idx >= 0) discards.splice(idx, 1)
+      players[chucker.id] = { ...chucker, discards }
     }
   }
   return {
@@ -363,7 +375,7 @@ export function declareWin(game: GameState, playerId: string, selfDrawn: boolean
       selfDrawn,
       fans: result.fans.map((f) => ({ name: f.name, value: f.value })),
       total,
-      hand: p.hand,
+      hand,
       melds: p.melds,
       chuckerSeat,
     },

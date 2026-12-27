@@ -150,11 +150,11 @@ function isReversible(tiles: Tile[]): boolean {
 }
 
 function isAllPungs(melds: Tile[][], pair: Tile): boolean {
-  return melds.every((m) => isPung(m) || m.length === 4) && pair >= 0
+  return melds.length > 0 && melds.every((m) => isPung(m) || m.length === 4) && pair >= 0
 }
 
 function isAllChows(melds: Tile[][], pair: Tile): boolean {
-  return melds.every((m) => isChow(m)) && !isHonor(pair)
+  return melds.length > 0 && melds.every((m) => isChow(m)) && !isHonor(pair)
 }
 
 function isOutsideHand(melds: Tile[][], pair: Tile): boolean {

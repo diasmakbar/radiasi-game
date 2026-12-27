@@ -1,5 +1,6 @@
 import type { Tile, TilePrefix } from "../lib/tiles"
 import { tileImage, tileName } from "../lib/tiles"
+import type { Meld } from "../lib/hand"
 import { TUNING } from "../tuning"
 
 export type SeatSide = "bottom" | "top" | "left" | "right" | "claim"
@@ -47,6 +48,7 @@ export function TileFace({
   disabled,
   drawn,
   drawnEdge,
+  rotated,
 }: {
   tile: Tile
   size?: "hand" | "discard" | "small" | "claim"
@@ -58,10 +60,11 @@ export function TileFace({
   disabled?: boolean
   drawn?: boolean
   drawnEdge?: "left" | "right" | "both"
+  rotated?: boolean
 }) {
   const body = kind === "hand" ? SEAT_BODY[seat] : DISCARD_BODY[seat]
   const glyphPrefix = kind === "hand" ? SEAT_GLYPH[seat] : DISCARD_GLYPH[seat]
-  const cls = `tile-face ${size} seat-${seat} kind-${kind}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}`
+  const cls = `tile-face ${size} seat-${seat} kind-${kind}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}${rotated ? " rot-ccw" : ""}`
   const inner = (
     <>
       <img className="tile-body" src={body} alt="" aria-hidden="true" />
@@ -97,15 +100,35 @@ export function TileBack({ side }: { side: "top" | "left" | "right" }) {
 
 export const DISCARD_PER_ROW = TUNING.discardPerRow
 
+export function MeldRow({ melds }: { melds: Meld[] }) {
+  if (melds.length === 0) return null
+  return (
+    <div className="meld-row">
+      {melds.flatMap((m, mi) =>
+        m.tiles.map((t, ti) => (
+          <TileFace
+            key={`${mi}-${ti}`}
+            tile={t}
+            size="small"
+            rotated={m.claimedTile !== undefined && t === m.claimedTile && ti === m.tiles.indexOf(m.claimedTile)}
+          />
+        ))
+      )}
+    </div>
+  )
+}
+
 export function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bottom" | "left" | "right" }) {
   if (tiles.length === 0) return null
   const rows: Tile[][] = []
   for (let i = 0; i < tiles.length; i += DISCARD_PER_ROW) {
     rows.push(tiles.slice(i, i + DISCARD_PER_ROW))
   }
+  // Newest row/column sits closest to the center for every seat.
+  const ordered = side === "bottom" || side === "right" ? rows.slice().reverse() : rows
   return (
     <div className={`discard-row ${side}`}>
-      {rows.map((row, ri) => (
+      {ordered.map((row, ri) => (
         <div key={ri} className="discard-line">
           {row.map((t, i) => (
             <TileFace key={i} tile={t} size="discard" seat={side} kind="discard" />

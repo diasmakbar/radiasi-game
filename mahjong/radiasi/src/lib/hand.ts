@@ -8,6 +8,8 @@ export interface Meld {
   tiles: Tile[]
   concealed: boolean
   claimedFrom?: number
+  // The tile taken from the discarder; drawn rotated 90° ccw like the original.
+  claimedTile?: Tile
 }
 
 export interface Decomposition {

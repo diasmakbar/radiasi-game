@@ -172,17 +172,44 @@ button:disabled {
 .table-felt {
   flex: 1;
   display: grid;
-  grid-template-columns: 120px 1fr 120px;
+  grid-template-columns: 30px 120px 1fr 120px 30px;
   grid-template-rows: auto 1fr auto auto;
   grid-template-areas:
-    "top top top"
-    "left center right"
-    "actions actions actions"
-    "bottom bottom bottom";
+    "top top top top top"
+    "lbl-l left center right lbl-r"
+    "actions actions actions actions actions"
+    "bottom bottom bottom bottom bottom";
   gap: 6px;
   padding: 8px;
   min-height: 0;
   align-items: start;
+}
+
+.seat-left-label {
+  grid-area: lbl-l;
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.seat-right-label {
+  grid-area: lbl-r;
+  align-self: center;
+  justify-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.seat-label.rotate-cw {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+}
+
+.seat-label.rotate-ccw {
+  writing-mode: vertical-rl;
 }
 
 .seat-top {
@@ -426,7 +453,31 @@ button:disabled {
   height: var(--tile-discard-h, 46px);
 }
 
+.tile-face.rot-ccw {
+  width: var(--tile-discard-h, 46px);
+  height: var(--tile-discard-w, 30px);
+}
+
+.tile-face.rot-ccw .tile-inner {
+  width: var(--tile-discard-w, 30px);
+  height: var(--tile-discard-h, 46px);
+  left: 50%;
+  top: 50%;
+  inset: auto;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
 .tile-face.small {
+  width: var(--tile-small-w, 26px);
+  height: var(--tile-small-h, 40px);
+}
+
+.tile-face.small.rot-ccw {
+  width: var(--tile-small-h, 40px);
+  height: var(--tile-small-w, 26px);
+}
+
+.tile-face.small.rot-ccw .tile-inner {
   width: var(--tile-small-w, 26px);
   height: var(--tile-small-h, 40px);
 }
@@ -723,6 +774,48 @@ button:disabled {
   border-bottom: 1px dashed var(--line);
   padding: 4px 0;
   font-size: 14px;
+}
+
+.faan-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faan-item {
+  border-bottom: 1px dashed var(--line);
+  padding-bottom: 8px;
+}
+
+.faan-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+
+.faan-name {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.faan-value {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.ready-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ready-row .btn {
+  width: auto;
+  padding: 8px 18px;
 }
 
 .modal .muted {
