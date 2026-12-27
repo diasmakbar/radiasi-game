@@ -20,8 +20,16 @@ export const TUNING = {
   glyph: {
     hand: 70,
     small: 66.5,
-    discard: 90,
-    claim: 90,
+    discard: 70,
+    claim: 80,
+  },
+
+  // Glyph vertical nudge in px. Positive = down, negative = up.
+  glyphOffset: {
+    hand: 0,
+    small: 0,
+    discard: -5,
+    claim: 0,
   },
 
   // Face region of each baipai, as % of the tile box (top + height)
@@ -91,6 +99,11 @@ export function applyTuning() {
   root.setProperty("--glyph-scale-small", pct(t.glyph.small))
   root.setProperty("--glyph-scale-discard", pct(t.glyph.discard))
   root.setProperty("--glyph-scale-claim", pct(t.glyph.claim))
+
+  root.setProperty("--glyph-offset-hand", px(t.glyphOffset.hand))
+  root.setProperty("--glyph-offset-small", px(t.glyphOffset.small))
+  root.setProperty("--glyph-offset-discard", px(t.glyphOffset.discard))
+  root.setProperty("--glyph-offset-claim", px(t.glyphOffset.claim))
 
   root.setProperty("--face-hand-top", pct(t.face.handTop))
   root.setProperty("--face-hand-height", pct(t.face.handHeight))

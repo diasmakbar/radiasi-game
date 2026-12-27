@@ -464,21 +464,25 @@ button:disabled {
 .tile-face.kind-hand .tile-glyph {
   width: var(--glyph-scale, 70%);
   height: var(--glyph-scale, 70%);
+  transform: translateY(var(--glyph-offset-hand, 0px));
 }
 
 .tile-face.small .tile-glyph {
   width: var(--glyph-scale-small, 66.5%);
   height: var(--glyph-scale-small, 66.5%);
+  transform: translateY(var(--glyph-offset-small, 0px));
 }
 
 .tile-face.kind-discard .tile-glyph {
   width: var(--glyph-scale-discard, 90%);
   height: var(--glyph-scale-discard, 90%);
+  transform: translateY(var(--glyph-offset-discard, 0px));
 }
 
 .tile-face.kind-claim .tile-glyph {
   width: var(--glyph-scale-claim, 90%);
   height: var(--glyph-scale-claim, 90%);
+  transform: translateY(var(--glyph-offset-claim, 0px));
 }
 
 .tile-face.selected {
