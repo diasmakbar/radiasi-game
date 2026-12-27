@@ -172,17 +172,17 @@ button:disabled {
 .table-felt {
   flex: 1;
   display: grid;
-  grid-template-columns: 26px 110px 1fr 110px 26px;
+  grid-template-columns: 48px 26px 1fr 26px 48px;
   grid-template-rows: auto 1fr auto auto;
   grid-template-areas:
     "top top top top top"
-    "lbl-l left center right lbl-r"
+    "left lbl-l center lbl-r right"
     "actions actions actions actions actions"
     "bottom bottom bottom bottom bottom";
   gap: 6px;
   padding: 8px;
   min-height: 0;
-  align-items: start;
+  align-items: stretch;
 }
 
 .seat-left-label,
@@ -206,7 +206,7 @@ button:disabled {
   writing-mode: vertical-rl;
 }
 
-.seat-label.rotate-cw {
+.seat-label.rotate-ccw {
   transform: rotate(180deg);
 }
 
@@ -218,22 +218,23 @@ button:disabled {
   gap: 4px;
 }
 
-.seat-left {
-  grid-area: left;
-  align-self: center;
+.seat-left,
+.seat-right {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
+  height: 100%;
+  min-height: 0;
+}
+
+.seat-left {
+  grid-area: left;
 }
 
 .seat-right {
   grid-area: right;
-  align-self: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
 }
 
 .seat-discards {
@@ -281,9 +282,11 @@ button:disabled {
 
 .seat-label .kick-btn {
   width: auto;
-  padding: 1px 6px;
-  font-size: 11px;
-  line-height: 1.2;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 1.1;
+  border-radius: 4px;
 }
 
 .hand-backs {
@@ -342,9 +345,11 @@ button:disabled {
   align-items: center;
 }
 
+/* A rotated small tile is 40px wide instead of 26px, so it needs 7px on each
+   side to keep the same visual gap as an unrotated tile. */
 .meld-row .tile-face.small.rot-cw,
 .meld-row .tile-face.small.rot-ccw {
-  margin: 0 6px;
+  margin: 0 7px;
 }
 
 .table-center {
@@ -974,7 +979,7 @@ button:disabled {
 
 @media (max-width: 720px) {
   .table-felt {
-    grid-template-columns: 70px 1fr 70px;
+    grid-template-columns: 34px 20px 1fr 20px 34px;
   }
 
   .tile-face.hand {
