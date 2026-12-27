@@ -642,6 +642,62 @@ button:disabled {
   z-index: 30;
 }
 
+.gallery-page {
+  min-height: 100vh;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.gallery-header h1 {
+  margin: 0 0 4px;
+  font-size: 26px;
+}
+
+.gallery-section {
+  margin-top: 28px;
+}
+
+.gallery-section h2 {
+  font-size: 16px;
+  margin: 0 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.gallery-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.gallery-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.gallery-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  padding: 8px;
+  background: #1c3a2a;
+  border-radius: 6px;
+}
+
+.gallery-name {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 240px;
+}
+
 @media (max-width: 720px) {
   .table-felt {
     grid-template-columns: 70px 1fr 70px;

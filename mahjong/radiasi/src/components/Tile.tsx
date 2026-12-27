@@ -1,0 +1,107 @@
+import type { Tile, TilePrefix } from "../lib/tiles"
+import { tileImage, tileName } from "../lib/tiles"
+
+export type SeatSide = "bottom" | "top" | "left" | "right" | "claim"
+
+export const SEAT_BODY: Record<SeatSide, string> = {
+  bottom: "/tiles/player0_hand_baipai.png",
+  top: "/tiles/duimian_pushdown_baipai.png",
+  left: "/tiles/leftright_pushdown_baipai.png",
+  right: "/tiles/leftright_pushdown_baipai.png",
+  claim: "/tiles/center_big_baipai.png",
+}
+
+export const DISCARD_BODY: Record<SeatSide, string> = {
+  bottom: "/tiles/player0_pushdown_baipai.png",
+  top: "/tiles/duimian_pushdown_baipai.png",
+  left: "/tiles/leftright_pushdown_baipai.png",
+  right: "/tiles/leftright_pushdown_baipai.png",
+  claim: "/tiles/center_big_baipai.png",
+}
+
+export const SEAT_GLYPH: Record<SeatSide, TilePrefix> = {
+  bottom: "player0_hand_pai",
+  top: "duimian_pushdown",
+  left: "left_pushdown",
+  right: "right_pushdown",
+  claim: "player0_pushdown",
+}
+
+export const DISCARD_GLYPH: Record<SeatSide, TilePrefix> = {
+  bottom: "player0_pushdown",
+  top: "duimian_pushdown",
+  left: "left_pushdown",
+  right: "right_pushdown",
+  claim: "player0_pushdown",
+}
+
+export function TileFace({
+  tile,
+  size = "hand",
+  seat = "bottom",
+  kind = "hand",
+  onClick,
+  selected,
+  disabled,
+  drawn,
+  drawnEdge,
+}: {
+  tile: Tile
+  size?: "hand" | "discard" | "small" | "claim"
+  seat?: SeatSide
+  kind?: "hand" | "discard" | "claim"
+  onClick?: () => void
+  selected?: boolean
+  disabled?: boolean
+  drawn?: boolean
+  drawnEdge?: "left" | "right" | "both"
+}) {
+  const body = kind === "hand" ? SEAT_BODY[seat] : DISCARD_BODY[seat]
+  const glyphPrefix = kind === "hand" ? SEAT_GLYPH[seat] : DISCARD_GLYPH[seat]
+  const cls = `tile-face ${size} seat-${seat} kind-${kind}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}`
+  const inner = tile >= 41 ? (
+    <img className="tile-glyph flower" src={tileImage(tile)} alt={tileName(tile)} />
+  ) : (
+    <>
+      <img className="tile-body" src={body} alt="" aria-hidden="true" />
+      <span className="tile-face-area">
+        <img className="tile-glyph" src={tileImage(tile, glyphPrefix)} alt={tileName(tile)} />
+      </span>
+    </>
+  )
+  const content = <span className="tile-inner">{inner}</span>
+  if (onClick) {
+    return (
+      <button className={cls} onClick={onClick} disabled={disabled} aria-label={tileName(tile)}>
+        {content}
+      </button>
+    )
+  }
+  return <span className={cls}>{content}</span>
+}
+
+export function TileBack({ side }: { side: "top" | "left" | "right" }) {
+  const src = side === "top" ? "/tiles/duimian_hand.png" : side === "left" ? "/tiles/left_hand.png" : "/tiles/right_hand.png"
+  return <img className={`tile-back ${side}`} src={src} alt="" aria-hidden="true" />
+}
+
+export const DISCARD_PER_ROW = 6
+
+export function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bottom" | "left" | "right" }) {
+  if (tiles.length === 0) return null
+  const rows: Tile[][] = []
+  for (let i = 0; i < tiles.length; i += DISCARD_PER_ROW) {
+    rows.push(tiles.slice(i, i + DISCARD_PER_ROW))
+  }
+  return (
+    <div className={`discard-row ${side}`}>
+      {rows.map((row, ri) => (
+        <div key={ri} className="discard-line">
+          {row.map((t, i) => (
+            <TileFace key={i} tile={t} size="discard" seat={side} kind="discard" />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}

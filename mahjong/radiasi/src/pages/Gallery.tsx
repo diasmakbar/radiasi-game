@@ -1,0 +1,456 @@
+import { useState } from "react"
+import type { ReactNode } from "react"
+import { TileFace, TileBack, DiscardRow } from "../components/Tile"
+import HelpModal from "../components/HelpModal"
+import type { Tile } from "../lib/tiles"
+import { tileName } from "../lib/tiles"
+
+function Item({ name, children }: { name: string; children: ReactNode }) {
+  return (
+    <div className="gallery-item">
+      <div className="gallery-stage">{children}</div>
+      <div className="gallery-name">{name}</div>
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="gallery-section">
+      <h2>{title}</h2>
+      <div className="gallery-grid">{children}</div>
+    </section>
+  )
+}
+
+const HAND: Tile[] = [1, 2, 3, 11, 12, 13, 21, 22, 23, 30, 31, 34, 35]
+const DISCARDS: Tile[] = [4, 5, 6, 14, 15, 16, 24, 25, 26, 32, 33, 36, 7, 8]
+const FLOWERS: Tile[] = [41, 42, 43, 44, 45, 46, 47, 48]
+
+export default function Gallery() {
+  const [help, setHelp] = useState(false)
+
+  return (
+    <div className="gallery-page">
+      <header className="gallery-header">
+        <h1>Mahjong visual gallery</h1>
+        <p className="muted">Every visual rendered in the room, one per card, with its name.</p>
+      </header>
+
+      <Section title="Table bar">
+        <Item name="table-bar (room, game, wind, menu buttons)">
+          <div className="table-bar" style={{ width: 520 }}>
+            <div>
+              <strong>Room 123456</strong>
+              <span className="muted"> · Game 1/16 · East wind</span>
+            </div>
+            <div className="table-bar-actions">
+              <button className="btn ghost">Situation</button>
+              <button className="btn ghost">Analyse</button>
+              <button className="btn ghost">Visible</button>
+              <button className="btn ghost">Help</button>
+            </div>
+          </div>
+        </Item>
+      </Section>
+
+      <Section title="Seat labels">
+        <Item name="seat-label (human, wind, score, Kick)">
+          <div className="seat-label">
+            <span>Alice</span>
+            <span className="muted">East · 12</span>
+            <button className="btn ghost kick-btn">Kick</button>
+          </div>
+        </Item>
+        <Item name="seat-label (bot)">
+          <div className="seat-label">
+            <span>Bot 1 (bot)</span>
+            <span className="muted">South · 0</span>
+          </div>
+        </Item>
+      </Section>
+
+      <Section title="Tile backs">
+        <Item name="tile-back top (duimian_hand)">
+          <TileBack side="top" />
+        </Item>
+        <Item name="tile-back left (left_hand)">
+          <TileBack side="left" />
+        </Item>
+        <Item name="tile-back right (right_hand)">
+          <TileBack side="right" />
+        </Item>
+      </Section>
+
+      <Section title="Hand tiles (player 0)">
+        <Item name="hand tile (normal)">
+          <TileFace tile={1} />
+        </Item>
+        <Item name="hand tile (selected)">
+          <TileFace tile={1} selected />
+        </Item>
+        <Item name="hand tile (drawn, both edges)">
+          <TileFace tile={1} drawn drawnEdge="both" />
+        </Item>
+        <Item name="hand tile (drawn, left edge)">
+          <TileFace tile={1} drawn drawnEdge="left" />
+        </Item>
+        <Item name="hand tile (drawn, right edge)">
+          <TileFace tile={1} drawn drawnEdge="right" />
+        </Item>
+        <Item name="hand tile (disabled)">
+          <TileFace tile={1} disabled />
+        </Item>
+        <Item name="hand tile (flower, no baipai)">
+          <TileFace tile={41} />
+        </Item>
+      </Section>
+
+      <Section title="Tile sizes">
+        <Item name="size small (meld / flower / visible)">
+          <TileFace tile={11} size="small" />
+        </Item>
+        <Item name="size discard (bottom)">
+          <TileFace tile={11} size="discard" seat="bottom" kind="discard" />
+        </Item>
+        <Item name="size discard (top)">
+          <TileFace tile={11} size="discard" seat="top" kind="discard" />
+        </Item>
+        <Item name="size discard (left)">
+          <TileFace tile={11} size="discard" seat="left" kind="discard" />
+        </Item>
+        <Item name="size discard (right)">
+          <TileFace tile={11} size="discard" seat="right" kind="discard" />
+        </Item>
+        <Item name="size claim (center big)">
+          <TileFace tile={11} size="claim" seat="claim" kind="claim" />
+        </Item>
+      </Section>
+
+      <Section title="Discard rows">
+        <Item name="discard-row top (wraps at 6)">
+          <DiscardRow tiles={DISCARDS} side="top" />
+        </Item>
+        <Item name="discard-row bottom (wraps at 6)">
+          <DiscardRow tiles={DISCARDS} side="bottom" />
+        </Item>
+        <Item name="discard-row left (pre-rotated)">
+          <DiscardRow tiles={DISCARDS} side="left" />
+        </Item>
+        <Item name="discard-row right (pre-rotated)">
+          <DiscardRow tiles={DISCARDS} side="right" />
+        </Item>
+      </Section>
+
+      <Section title="Center area">
+        <Item name="center-wall (no claim)">
+          <span className="center-wall">Wall 42</span>
+        </Item>
+        <Item name="center-tile (claim prompt)">
+          <div className="center-tile">
+            <TileFace tile={11} size="claim" seat="claim" kind="claim" />
+          </div>
+        </Item>
+      </Section>
+
+      <Section title="Action buttons">
+        <Item name="chow_up_0">
+          <button className="action-btn">
+            <img src="/tiles/chow_up_0.png" alt="Chow" />
+          </button>
+        </Item>
+        <Item name="pung_up_0">
+          <button className="action-btn">
+            <img src="/tiles/pung_up_0.png" alt="Pong" />
+          </button>
+        </Item>
+        <Item name="kong_up_0">
+          <button className="action-btn">
+            <img src="/tiles/kong_up_0.png" alt="Kong" />
+          </button>
+        </Item>
+        <Item name="pass_up_0">
+          <button className="action-btn">
+            <img src="/tiles/pass_up_0.png" alt="Pass" />
+          </button>
+        </Item>
+        <Item name="win_up_0">
+          <button className="action-btn">
+            <img src="/tiles/win_up_0.png" alt="Win" />
+          </button>
+        </Item>
+        <Item name="self_drawn_up_0">
+          <button className="action-btn">
+            <img src="/tiles/self_drawn_up_0.png" alt="Self drawn" />
+          </button>
+        </Item>
+        <Item name="Discard button">
+          <button className="btn">Discard</button>
+        </Item>
+        <Item name="Draw button">
+          <button className="btn secondary">Draw</button>
+        </Item>
+      </Section>
+
+      <Section title="Chi select panel">
+        <Item name="chi-panel (multiple chow options)">
+          <div className="chi-panel">
+            <img className="chi-panel-bg" src="/tiles/chi_pannel_back_up0.png" alt="" aria-hidden="true" />
+            <div className="chi-panel-options">
+              <button className="chi-option">
+                <TileFace tile={1} size="small" seat="bottom" kind="hand" />
+                <TileFace tile={2} size="small" seat="bottom" kind="hand" />
+                <TileFace tile={3} size="small" seat="bottom" kind="hand" />
+              </button>
+              <button className="chi-option">
+                <TileFace tile={2} size="small" seat="bottom" kind="hand" />
+                <TileFace tile={3} size="small" seat="bottom" kind="hand" />
+                <TileFace tile={4} size="small" seat="bottom" kind="hand" />
+              </button>
+            </div>
+            <button className="chi-back">
+              <img src="/tiles/chi_pannel_down0.png" alt="Back" />
+            </button>
+          </div>
+        </Item>
+      </Section>
+
+      <Section title="Melds and flowers">
+        <Item name="meld-row (chow, pong, kong)">
+          <div className="meld-row">
+            <TileFace tile={1} size="small" />
+            <TileFace tile={2} size="small" />
+            <TileFace tile={3} size="small" />
+            <TileFace tile={11} size="small" />
+            <TileFace tile={11} size="small" />
+            <TileFace tile={11} size="small" />
+            <TileFace tile={21} size="small" />
+            <TileFace tile={21} size="small" />
+            <TileFace tile={21} size="small" />
+            <TileFace tile={21} size="small" />
+          </div>
+        </Item>
+        <Item name="meld-row (flowers)">
+          <div className="meld-row">
+            {FLOWERS.map((t) => (
+              <TileFace key={t} tile={t} size="small" />
+            ))}
+          </div>
+        </Item>
+      </Section>
+
+      <Section title="Table hints">
+        <Item name="table-hint (waiting for)">
+          <p className="muted table-hint">Waiting for: 4 Character, 7 Dot</p>
+        </Item>
+        <Item name="table-hint (hand score)">
+          <p className="muted table-hint">Hand score: 12 fan</p>
+        </Item>
+        <Item name="table-hint (needs min fan)">
+          <p className="muted table-hint">Hand score: 4 fan (needs 8)</p>
+        </Item>
+        <Item name="table-hint (waiting for player)">
+          <span className="muted">Waiting for Bot 1...</span>
+        </Item>
+      </Section>
+
+      <Section title="Modals">
+        <Item name="Round complete modal">
+          <div className="modal" style={{ maxWidth: 300 }}>
+            <h2>Round complete</h2>
+            <ul className="fan-list">
+              <li>
+                <span>Alice</span>
+                <span>24</span>
+              </li>
+              <li>
+                <span>Bot 1</span>
+                <span>-8</span>
+              </li>
+            </ul>
+            <button className="btn" style={{ marginTop: 12 }}>
+              Next game
+            </button>
+          </div>
+        </Item>
+        <Item name="Situation modal">
+          <div className="modal" style={{ maxWidth: 300 }}>
+            <h2>Situation</h2>
+            <ul className="fan-list">
+              <li>
+                <span>Alice</span>
+                <span>24 · 13 tiles · 0 melds</span>
+              </li>
+              <li>
+                <span>Bot 1</span>
+                <span>-8 · 10 tiles · 1 melds</span>
+              </li>
+            </ul>
+            <p className="muted">Wall tiles left: 42</p>
+          </div>
+        </Item>
+        <Item name="Analyse modal">
+          <div className="modal" style={{ maxWidth: 300 }}>
+            <h2>Analyse</h2>
+            <p className="muted">Your hand: {HAND.map(tileName).join(", ")}</p>
+            <p className="muted">Waiting for: 4 Character, 7 Dot</p>
+            <p className="muted">Fan total: 12</p>
+            <ul className="fan-list">
+              <li>
+                <span>All Chows</span>
+                <span>2</span>
+              </li>
+              <li>
+                <span>One Voided Suit</span>
+                <span>1</span>
+              </li>
+            </ul>
+          </div>
+        </Item>
+        <Item name="Visible tiles modal">
+          <div className="modal" style={{ maxWidth: 300 }}>
+            <h2>Visible tiles</h2>
+            <div className="meld-row">
+              {DISCARDS.map((t, i) => (
+                <TileFace key={i} tile={t} size="small" />
+              ))}
+            </div>
+          </div>
+        </Item>
+        <Item name="Help modal">
+          <button className="btn" onClick={() => setHelp(true)}>
+            Open Help modal
+          </button>
+        </Item>
+      </Section>
+
+      <Section title="Waiting room">
+        <Item name="waiting card (host)">
+          <div className="card" style={{ maxWidth: 320 }}>
+            <h1 className="title">Room 123456</h1>
+            <p className="subtitle">Waiting for players. Empty seats become bots when the host starts.</p>
+            <ul className="fan-list">
+              <li>
+                <span>Alice</span>
+                <span className="muted">seat 1</span>
+              </li>
+            </ul>
+            <hr className="divider" />
+            <button className="btn">Start game</button>
+            <button className="btn ghost" style={{ marginTop: 8 }}>
+              How to play
+            </button>
+          </div>
+        </Item>
+        <Item name="waiting card (guest)">
+          <div className="card" style={{ maxWidth: 320 }}>
+            <h1 className="title">Room 123456</h1>
+            <p className="subtitle">Waiting for players. Empty seats become bots when the host starts.</p>
+            <ul className="fan-list">
+              <li>
+                <span>Alice</span>
+                <span className="muted">seat 1</span>
+              </li>
+            </ul>
+            <hr className="divider" />
+            <p className="muted">Waiting for the host to start.</p>
+            <button className="btn ghost" style={{ marginTop: 8 }}>
+              How to play
+            </button>
+          </div>
+        </Item>
+      </Section>
+
+      <Section title="Full table">
+        <Item name="table-screen (assembled)">
+          <div className="table-screen" style={{ width: 720, minHeight: 520 }}>
+            <div className="table-bar">
+              <div>
+                <strong>Room 123456</strong>
+                <span className="muted"> · Game 1/16 · East wind</span>
+              </div>
+              <div className="table-bar-actions">
+                <button className="btn ghost">Situation</button>
+                <button className="btn ghost">Analyse</button>
+                <button className="btn ghost">Visible</button>
+                <button className="btn ghost">Help</button>
+              </div>
+            </div>
+            <div className="table-felt">
+              <div className="seat-top">
+                <div className="seat-label">
+                  <span>Bot 2 (bot)</span>
+                  <span className="muted">North · 0</span>
+                </div>
+                <div className="hand-backs">
+                  {Array.from({ length: 13 }).map((_, i) => (
+                    <TileBack key={i} side="top" />
+                  ))}
+                </div>
+              </div>
+              <div className="seat-left">
+                <div className="seat-label">
+                  <span>Bot 3 (bot)</span>
+                  <span className="muted">West · 0</span>
+                </div>
+                <div className="hand-backs vertical">
+                  {Array.from({ length: 13 }).map((_, i) => (
+                    <TileBack key={i} side="left" />
+                  ))}
+                </div>
+              </div>
+              <div className="table-center">
+                <div className="center-discards">
+                  <DiscardRow tiles={DISCARDS.slice(0, 4)} side="top" />
+                  <div className="center-mid">
+                    <DiscardRow tiles={DISCARDS.slice(0, 3)} side="left" />
+                    <div className="center-tile">
+                      <span className="center-wall">Wall 42</span>
+                    </div>
+                    <DiscardRow tiles={DISCARDS.slice(0, 3)} side="right" />
+                  </div>
+                  <DiscardRow tiles={DISCARDS.slice(0, 5)} side="bottom" />
+                </div>
+              </div>
+              <div className="seat-right">
+                <div className="seat-label">
+                  <span>Bot 1 (bot)</span>
+                  <span className="muted">South · 0</span>
+                </div>
+                <div className="hand-backs vertical">
+                  {Array.from({ length: 13 }).map((_, i) => (
+                    <TileBack key={i} side="right" />
+                  ))}
+                </div>
+              </div>
+              <div className="seat-bottom">
+                <div className="hand-row">
+                  {HAND.map((t, i) => (
+                    <TileFace key={i} tile={t} selected={i === 3} drawn={i === HAND.length - 1} drawnEdge="right" />
+                  ))}
+                </div>
+                <div className="meld-row">
+                  <TileFace tile={41} size="small" />
+                  <TileFace tile={42} size="small" />
+                </div>
+              </div>
+            </div>
+            <div className="table-actions">
+              <button className="action-btn">
+                <img src="/tiles/chow_up_0.png" alt="Chow" />
+              </button>
+              <button className="action-btn">
+                <img src="/tiles/pung_up_0.png" alt="Pong" />
+              </button>
+              <button className="action-btn">
+                <img src="/tiles/pass_up_0.png" alt="Pass" />
+              </button>
+            </div>
+          </div>
+        </Item>
+      </Section>
+
+      <HelpModal open={help} onClose={() => setHelp(false)} />
+    </div>
+  )
+}
