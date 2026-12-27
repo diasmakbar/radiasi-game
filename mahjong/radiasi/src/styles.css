@@ -172,7 +172,7 @@ button:disabled {
 .table-felt {
   flex: 1;
   display: grid;
-  grid-template-columns: 30px 120px 1fr 120px 30px;
+  grid-template-columns: 26px 110px 1fr 110px 26px;
   grid-template-rows: auto 1fr auto auto;
   grid-template-areas:
     "top top top top top"
@@ -185,31 +185,29 @@ button:disabled {
   align-items: start;
 }
 
-.seat-left-label {
-  grid-area: lbl-l;
-  align-self: center;
-  justify-self: center;
+.seat-left-label,
+.seat-right-label {
   display: flex;
   align-items: center;
   justify-content: center;
+  align-self: center;
+}
+
+.seat-left-label {
+  grid-area: lbl-l;
 }
 
 .seat-right-label {
   grid-area: lbl-r;
-  align-self: center;
-  justify-self: center;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+}
+
+.seat-label.rotate-cw,
+.seat-label.rotate-ccw {
+  writing-mode: vertical-rl;
 }
 
 .seat-label.rotate-cw {
-  writing-mode: vertical-rl;
   transform: rotate(180deg);
-}
-
-.seat-label.rotate-ccw {
-  writing-mode: vertical-rl;
 }
 
 .seat-top {
@@ -222,6 +220,7 @@ button:disabled {
 
 .seat-left {
   grid-area: left;
+  align-self: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -230,6 +229,7 @@ button:disabled {
 
 .seat-right {
   grid-area: right;
+  align-self: center;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -279,10 +279,17 @@ button:disabled {
   border-color: rgba(255, 255, 255, 0.5);
 }
 
+.seat-label .kick-btn {
+  width: auto;
+  padding: 1px 6px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
 .hand-backs {
   display: flex;
   gap: 1px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
 }
 
@@ -293,14 +300,24 @@ button:disabled {
 
 .tile-back {
   display: block;
+  position: relative;
+  width: 26px;
+  height: 40px;
+  flex: 0 0 auto;
+}
+
+.tile-back img {
+  position: absolute;
+  left: 50%;
+  top: 50%;
   width: 26px;
   height: 40px;
   object-fit: contain;
+  display: block;
 }
 
-.tile-back.top {
-  width: 26px;
-  height: 40px;
+.tile-back.top img {
+  transform: translate(-50%, -50%) rotate(180deg);
 }
 
 .tile-back.left,
@@ -309,11 +326,25 @@ button:disabled {
   height: 26px;
 }
 
+.tile-back.left img {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.tile-back.right img {
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+
 .meld-row {
   display: flex;
   flex-wrap: wrap;
   gap: 2px;
   justify-content: center;
+  align-items: center;
+}
+
+.meld-row .tile-face.small.rot-cw,
+.meld-row .tile-face.small.rot-ccw {
+  margin: 0 6px;
 }
 
 .table-center {
@@ -453,18 +484,31 @@ button:disabled {
   height: var(--tile-discard-h, 46px);
 }
 
+.tile-face.rot-cw,
 .tile-face.rot-ccw {
   width: var(--tile-discard-h, 46px);
   height: var(--tile-discard-w, 30px);
 }
 
+.tile-face.rot-cw .tile-inner,
 .tile-face.rot-ccw .tile-inner {
   width: var(--tile-discard-w, 30px);
   height: var(--tile-discard-h, 46px);
   left: 50%;
   top: 50%;
   inset: auto;
+}
+
+.tile-face.rot-cw .tile-inner {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.tile-face.rot-ccw .tile-inner {
   transform: translate(-50%, -50%) rotate(-90deg);
+}
+
+.tile-face.rot-180 .tile-inner {
+  transform: rotate(180deg);
 }
 
 .tile-face.small {
@@ -472,11 +516,13 @@ button:disabled {
   height: var(--tile-small-h, 40px);
 }
 
+.tile-face.small.rot-cw,
 .tile-face.small.rot-ccw {
   width: var(--tile-small-h, 40px);
   height: var(--tile-small-w, 26px);
 }
 
+.tile-face.small.rot-cw .tile-inner,
 .tile-face.small.rot-ccw .tile-inner {
   width: var(--tile-small-w, 26px);
   height: var(--tile-small-h, 40px);

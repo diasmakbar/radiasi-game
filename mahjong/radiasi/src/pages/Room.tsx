@@ -221,7 +221,7 @@ export default function Room({ roomId }: { roomId: string }) {
   const myMelds = me?.melds ?? []
   const waits = me ? getWaits(myHand, myMelds) : []
   const complete = me ? isWinningHand(myHand, myMelds) : false
-  const claim = game.pendingClaim && game.pendingClaim.playerId === playerId ? game.pendingClaim : null
+  const claim = game.status === "playing" && game.pendingClaim && game.pendingClaim.playerId === playerId ? game.pendingClaim : null
   const chowOptions = claim ? claim.options.filter((o) => o.type === "chow") : []
   const otherOptions = claim ? claim.options.filter((o) => o.type !== "chow") : []
   const visibleTiles = sortTiles(
@@ -275,7 +275,7 @@ export default function Room({ roomId }: { roomId: string }) {
                   ))}
                 </div>
               )}
-              <MeldRow melds={top.melds} />
+              <MeldRow melds={top.melds} seat="top" />
               <div className={`seat-label${game.turnSeat === top.seat ? " active" : ""}`}>
                 <span>{top.name}{top.isBot ? " (bot)" : ""}</span>
                 <span className="muted">{["East", "South", "West", "North"][(top.seat - game.dealerSeat + 4) % 4]} · {top.score}</span>
@@ -305,7 +305,7 @@ export default function Room({ roomId }: { roomId: string }) {
                   ))}
                 </div>
               )}
-              <MeldRow melds={left.melds} />
+              <MeldRow melds={left.melds} seat="left" />
             </>
           )}
         </div>
@@ -339,7 +339,7 @@ export default function Room({ roomId }: { roomId: string }) {
               <DiscardRow tiles={right?.discards ?? []} side="right" />
             </div>
             <div className="table-actions">
-              {claim ? (
+              {game.status === "ended" ? null : claim ? (
                 chiSelect && chowOptions.length > 1 ? (
                   <div className="chi-panel">
                     <div className="chi-panel-options">
@@ -394,6 +394,20 @@ export default function Room({ roomId }: { roomId: string }) {
           </div>
         </div>
 
+        <div className="seat-right-label">
+          {right && (
+            <div className={`seat-label rotate-ccw${game.turnSeat === right.seat ? " active" : ""}`}>
+              <span>{right.name}{right.isBot ? " (bot)" : ""}</span>
+              <span className="muted">{["East", "South", "West", "North"][(right.seat - game.dealerSeat + 4) % 4]} · {right.score}</span>
+              {!right.isBot && (
+                <button className="btn ghost kick-btn" onClick={() => onKick(right.id)}>
+                  Kick
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
         <div className="seat-right">
           {right && (
             <>
@@ -410,22 +424,8 @@ export default function Room({ roomId }: { roomId: string }) {
                   ))}
                 </div>
               )}
-              <MeldRow melds={right.melds} />
+              <MeldRow melds={right.melds} seat="right" />
             </>
-          )}
-        </div>
-
-        <div className="seat-right-label">
-          {right && (
-            <div className={`seat-label rotate-ccw${game.turnSeat === right.seat ? " active" : ""}`}>
-              <span>{right.name}{right.isBot ? " (bot)" : ""}</span>
-              <span className="muted">{["East", "South", "West", "North"][(right.seat - game.dealerSeat + 4) % 4]} · {right.score}</span>
-              {!right.isBot && (
-                <button className="btn ghost kick-btn" onClick={() => onKick(right.id)}>
-                  Kick
-                </button>
-              )}
-            </div>
           )}
         </div>
 

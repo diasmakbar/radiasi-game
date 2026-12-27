@@ -213,14 +213,21 @@ export default function Gallery() {
           <div className="meld-row">
             <TileFace tile={1} size="small" />
             <TileFace tile={2} size="small" />
-            <TileFace tile={3} size="small" rotated />
+            <TileFace tile={3} size="small" rotated="cw" rotatedBody="/tiles/leftright_pushdown_baipai.png" />
             <TileFace tile={11} size="small" />
             <TileFace tile={11} size="small" />
-            <TileFace tile={11} size="small" rotated />
+            <TileFace tile={11} size="small" rotated="cw" rotatedBody="/tiles/leftright_pushdown_baipai.png" />
             <TileFace tile={21} size="small" />
             <TileFace tile={21} size="small" />
             <TileFace tile={21} size="small" />
-            <TileFace tile={21} size="small" rotated />
+            <TileFace tile={21} size="small" rotated="cw" rotatedBody="/tiles/leftright_pushdown_baipai.png" />
+          </div>
+        </Item>
+        <Item name="meld-row side seat (portrait baipai)">
+          <div className="meld-row">
+            <TileFace tile={1} size="small" />
+            <TileFace tile={2} size="small" />
+            <TileFace tile={3} size="small" rotated="cw" rotatedBody="/tiles/player0_pushdown_baipai.png" />
           </div>
         </Item>
         <Item name="meld-row (concealed, no rotated tile)">

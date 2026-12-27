@@ -49,6 +49,7 @@ export function TileFace({
   drawn,
   drawnEdge,
   rotated,
+  rotatedBody,
 }: {
   tile: Tile
   size?: "hand" | "discard" | "small" | "claim"
@@ -60,11 +61,12 @@ export function TileFace({
   disabled?: boolean
   drawn?: boolean
   drawnEdge?: "left" | "right" | "both"
-  rotated?: boolean
+  rotated?: "cw" | "ccw" | "180"
+  rotatedBody?: string
 }) {
-  const body = kind === "hand" ? SEAT_BODY[seat] : DISCARD_BODY[seat]
+  const body = rotatedBody ?? (kind === "hand" ? SEAT_BODY[seat] : DISCARD_BODY[seat])
   const glyphPrefix = kind === "hand" ? SEAT_GLYPH[seat] : DISCARD_GLYPH[seat]
-  const cls = `tile-face ${size} seat-${seat} kind-${kind}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}${rotated ? " rot-ccw" : ""}`
+  const cls = `tile-face ${size} seat-${seat} kind-${kind}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}${rotated ? ` rot-${rotated}` : ""}`
   const inner = (
     <>
       <img className="tile-body" src={body} alt="" aria-hidden="true" />
@@ -95,24 +97,36 @@ export function ActionButton({ src, alt, onClick }: { src: string; alt: string; 
 
 export function TileBack({ side }: { side: "top" | "left" | "right" }) {
   const src = side === "top" ? "/tiles/duimian_hand.png" : side === "left" ? "/tiles/left_hand.png" : "/tiles/right_hand.png"
-  return <img className={`tile-back ${side}`} src={src} alt="" aria-hidden="true" />
+  return (
+    <span className={`tile-back ${side}`}>
+      <img src={src} alt="" aria-hidden="true" />
+    </span>
+  )
 }
 
 export const DISCARD_PER_ROW = TUNING.discardPerRow
 
-export function MeldRow({ melds }: { melds: Meld[] }) {
+export function MeldRow({ melds, seat = "bottom" }: { melds: Meld[]; seat?: SeatSide }) {
   if (melds.length === 0) return null
+  // Claimed tile is turned 90° cw. Bottom/top use the landscape baipai, left/right the portrait one.
+  const sideSeat = seat === "left" || seat === "right"
+  const rotatedBody = sideSeat ? "/tiles/player0_pushdown_baipai.png" : "/tiles/leftright_pushdown_baipai.png"
   return (
     <div className="meld-row">
       {melds.flatMap((m, mi) =>
-        m.tiles.map((t, ti) => (
-          <TileFace
-            key={`${mi}-${ti}`}
-            tile={t}
-            size="small"
-            rotated={m.claimedTile !== undefined && t === m.claimedTile && ti === m.tiles.indexOf(m.claimedTile)}
-          />
-        ))
+        m.tiles.map((t, ti) => {
+          const isClaimed = m.claimedTile !== undefined && t === m.claimedTile && ti === m.tiles.indexOf(m.claimedTile)
+          return (
+            <TileFace
+              key={`${mi}-${ti}`}
+              tile={t}
+              size="small"
+              seat={seat}
+              rotated={isClaimed ? "cw" : undefined}
+              rotatedBody={isClaimed ? rotatedBody : undefined}
+            />
+          )
+        })
       )}
     </div>
   )
