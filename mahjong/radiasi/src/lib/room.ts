@@ -318,18 +318,31 @@ export function applyClaim(game: GameState, playerId: string, option: ClaimOptio
 }
 
 export function winContext(game: GameState, p: PlayerState, selfDrawn: boolean, extra?: Partial<ScoreContext>): ScoreContext {
+  const winningTile = selfDrawn ? (p.drawnTile ?? undefined) : (game.lastDiscard?.tile ?? undefined)
+  // Last Tile (和绝张): the winning tile is the 4th copy and the other three are visible.
+  let fourthTile = false
+  if (winningTile !== undefined) {
+    const visible = Object.values(game.players).flatMap((x) => [
+      ...x.discards,
+      ...x.melds.flatMap((m) => m.tiles),
+    ])
+    const seen = visible.filter((t) => t === winningTile).length
+    const inOwnHand = p.hand.filter((t) => t === winningTile).length
+    fourthTile = seen + inOwnHand >= 3
+  }
   return {
     seatWind: seatWind(p.seat, game.dealerSeat),
     prevailingWind: game.prevailingWind,
     selfDrawn,
     concealed: p.melds.every((m) => m.concealed),
-    lastTile: game.wall.length === 0,
+    fourthTile,
     lastTileDraw: selfDrawn && game.wall.length === 0,
     lastTileClaim: !selfDrawn && game.wall.length === 0,
     robbingKong: false,
     replacementTile: false,
     flowers: p.flowers.length,
     waitType: "none",
+    winningTile,
     minFan: game.minFan ?? 0,
     ...extra,
   }

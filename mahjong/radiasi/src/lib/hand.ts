@@ -133,7 +133,7 @@ export function isThirteenOrphans(hand: Tile[]): boolean {
   return extra === 1
 }
 
-const KNITTED_PERMS = [
+export const KNITTED_PERMS = [
   [0, 1, 2],
   [0, 2, 1],
   [1, 0, 2],
@@ -142,7 +142,7 @@ const KNITTED_PERMS = [
   [2, 1, 0],
 ]
 
-function knittedNeed(p: number[]): Tile[] {
+export function knittedNeed(p: number[]): Tile[] {
   const need: Tile[] = []
   for (let i = 0; i < 3; i++) {
     const base = p[i] * 10
@@ -152,9 +152,13 @@ function knittedNeed(p: number[]): Tile[] {
 }
 
 // Knitted Straight (组合龙): the 9 knitted tiles (147 / 258 / 369 in three suits)
-// plus any meld (chow or pung) and a pair. The 5 leftover tiles form meld + pair.
-export function isKnittedStraight(hand: Tile[]): boolean {
-  if (hand.length !== 14) return false
+// plus one meld and a pair. With no melds the 5 leftover tiles form meld + pair;
+// with one meld the concealed tiles are the 9 knitted + the pair. Two or more
+// melds cannot be a knitted straight.
+export function isKnittedStraight(hand: Tile[], meldCount = 0): boolean {
+  if (meldCount > 1) return false
+  const expected = meldCount === 0 ? 14 : 11
+  if (hand.length !== expected) return false
   const counts = countTiles(hand)
   for (const p of KNITTED_PERMS) {
     const need = knittedNeed(p)
@@ -163,6 +167,11 @@ export function isKnittedStraight(hand: Tile[]): boolean {
     for (const t of need) {
       const idx = rest.indexOf(t)
       if (idx >= 0) rest.splice(idx, 1)
+    }
+    if (meldCount === 1) {
+      // Only the pair remains.
+      if (rest.length === 2 && rest[0] === rest[1]) return true
+      continue
     }
     if (rest.length !== 5) continue
     const rc = countTiles(rest)
@@ -179,16 +188,18 @@ export function isKnittedStraight(hand: Tile[]): boolean {
   return false
 }
 
-// Honors and Knitted (全不靠): 14 distinct tiles from the 16-tile pool
-// (9 knitted tiles + the 7 honors).
+// Honors and Knitted (全不靠): 14 distinct tiles from ONE knitted permutation
+// (9 tiles) plus the 7 honors. Must be checked per permutation — pooling all
+// permutations would accept any 14 of the 27 suit tiles.
 export function isHonorsAndKnitted(hand: Tile[]): boolean {
   if (hand.length !== 14) return false
   const counts = countTiles(hand)
   if (counts.size !== 14) return false
-  const pool = new Set<Tile>()
-  for (const p of KNITTED_PERMS) for (const t of knittedNeed(p)) pool.add(t)
-  for (const h of [30, 31, 32, 33, 34, 35, 36]) pool.add(h)
-  return hand.every((t) => pool.has(t))
+  const honors = [30, 31, 32, 33, 34, 35, 36]
+  return KNITTED_PERMS.some((p) => {
+    const pool = new Set<Tile>([...knittedNeed(p), ...honors])
+    return hand.every((t) => pool.has(t))
+  })
 }
 
 // Seven Honors and Knitted (七星不靠): all 7 honors + 7 of the 9 knitted tiles.
@@ -214,16 +225,13 @@ export function isWinningHand(hand: Tile[], melds: Meld[]): boolean {
   if (melds.length === 0) {
     if (isSevenPairs(concealed)) return true
     if (isThirteenOrphans(concealed)) return true
-    if (isKnittedStraight(concealed)) return true
+    if (isKnittedStraight(concealed, 0)) return true
     if (isHonorsAndKnitted(concealed)) return true
     if (isSevenHonorsAndKnitted(concealed)) return true
   }
-  // Knitted Straight can also occur with one or more melds.
-  if (melds.length > 0) {
-    const merged = [...concealed]
-    for (const m of melds) merged.push(...m.tiles)
-    if (isKnittedStraight(merged)) return true
-  }
+  // Knitted Straight can also occur with exactly one meld; the 9 knitted tiles
+  // must be in the concealed hand, never taken from the meld.
+  if (melds.length === 1 && isKnittedStraight(concealed, 1)) return true
   return findDecompositions(concealed).length > 0
 }
 
