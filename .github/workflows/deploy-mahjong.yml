@@ -19,9 +19,64 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v1
+        id: setup_bun
+        uses: oven-sh/setup-bun@v2
+        continue-on-error: true
         with:
           bun-version: latest
+          no-cache: false
+
+      - name: Setup Bun (fallback from GitHub releases)
+        if: steps.setup_bun.outcome != 'success'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          API_JSON="$(curl -fsSL \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/oven-sh/bun/releases/latest)"
+
+          if command -v jq >/dev/null 2>&1; then
+            TAG="$(printf '%s' "${API_JSON}" | jq -r '.tag_name // empty')"
+          else
+            TAG="$(printf '%s' "${API_JSON}" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
+          fi
+
+          if [ -z "${TAG}" ]; then
+            echo "Could not resolve latest Bun release tag" >&2
+            exit 1
+          fi
+
+          case "$(uname -m)" in
+            x86_64) ASSET="bun-linux-x64.zip" ;;
+            aarch64) ASSET="bun-linux-aarch64.zip" ;;
+            *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+          esac
+
+          URL="https://github.com/oven-sh/bun/releases/download/${TAG}/${ASSET}"
+          TMP="$(mktemp -d)"
+          trap 'rm -rf "${TMP}"' EXIT
+
+          curl -fsSL --retry 5 --retry-delay 5 -o "${TMP}/${ASSET}" "${URL}"
+
+          if ! unzip -q "${TMP}/${ASSET}" -d "${TMP}/extract"; then
+            echo "Failed to extract ${ASSET}" >&2
+            exit 1
+          fi
+
+          BUN_BIN="$(find "${TMP}/extract" -type f -name bun -print -quit)"
+          if [ -z "${BUN_BIN}" ] || [ ! -s "${BUN_BIN}" ]; then
+            echo "bun binary not found in ${ASSET}" >&2
+            exit 1
+          fi
+
+          mkdir -p "${HOME}/.bun/bin"
+          install -m 0755 "${BUN_BIN}" "${HOME}/.bun/bin/bun"
+          echo "${HOME}/.bun/bin" >> "${GITHUB_PATH}"
+          "${HOME}/.bun/bin/bun" --version
 
       - name: Build Mahjong
         run: bun install && bun run build
