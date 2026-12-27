@@ -41,6 +41,7 @@ export function TileFace({
   seat = "bottom",
   kind = "hand",
   onClick,
+  onDoubleClick,
   selected,
   disabled,
   drawn,
@@ -51,6 +52,7 @@ export function TileFace({
   seat?: SeatSide
   kind?: "hand" | "discard" | "claim"
   onClick?: () => void
+  onDoubleClick?: () => void
   selected?: boolean
   disabled?: boolean
   drawn?: boolean
@@ -59,9 +61,7 @@ export function TileFace({
   const body = kind === "hand" ? SEAT_BODY[seat] : DISCARD_BODY[seat]
   const glyphPrefix = kind === "hand" ? SEAT_GLYPH[seat] : DISCARD_GLYPH[seat]
   const cls = `tile-face ${size} seat-${seat} kind-${kind}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}`
-  const inner = tile >= 41 ? (
-    <img className="tile-glyph flower" src={tileImage(tile)} alt={tileName(tile)} />
-  ) : (
+  const inner = (
     <>
       <img className="tile-body" src={body} alt="" aria-hidden="true" />
       <span className="tile-face-area">
@@ -72,12 +72,21 @@ export function TileFace({
   const content = <span className="tile-inner">{inner}</span>
   if (onClick) {
     return (
-      <button className={cls} onClick={onClick} disabled={disabled} aria-label={tileName(tile)}>
+      <button className={cls} onClick={onClick} onDoubleClick={onDoubleClick} disabled={disabled} aria-label={tileName(tile)}>
         {content}
       </button>
     )
   }
   return <span className={cls}>{content}</span>
+}
+
+export function ActionButton({ src, alt, onClick }: { src: string; alt: string; onClick: () => void }) {
+  return (
+    <button className="action-btn" onClick={onClick}>
+      <img className="action-btn-bg" src="/tiles/cpgh_back.png" alt="" aria-hidden="true" />
+      <img className="action-btn-label" src={src} alt={alt} />
+    </button>
+  )
 }
 
 export function TileBack({ side }: { side: "top" | "left" | "right" }) {

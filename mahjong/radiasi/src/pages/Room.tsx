@@ -23,13 +23,14 @@ import {
   maxHandSize,
 } from "../lib/room"
 import HelpModal from "../components/HelpModal"
-import { TileFace, TileBack, DiscardRow } from "../components/Tile"
+import { TileFace, TileBack, DiscardRow, ActionButton } from "../components/Tile"
 
 export default function Room({ roomId }: { roomId: string }) {
   const [game, setGame] = useState<GameState | null>(null)
   const [error, setError] = useState("")
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [chiSelect, setChiSelect] = useState(false)
+  const [expandedWinner, setExpandedWinner] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
   const [showSituation, setShowSituation] = useState(false)
   const [showAnalyse, setShowAnalyse] = useState(false)
@@ -89,6 +90,14 @@ export default function Room({ roomId }: { roomId: string }) {
     const next = discardTile(game, playerId, tile)
     setSelectedIndex(null)
     await commit(next)
+  }
+
+  async function onDiscardIndex(i: number) {
+    if (!game || !me || !myTurn) return
+    const tile = myHand[i]
+    if (tile === undefined) return
+    setSelectedIndex(null)
+    await commit(discardTile(game, playerId, tile))
   }
 
   async function onClaim(option: { type: "chow" | "pung" | "kong" | "hu"; tiles: Tile[] }) {
@@ -245,7 +254,7 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-top">
           {top && (
             <>
-              <div className="seat-label">
+              <div className={`seat-label${game.turnSeat === top.seat ? " active" : ""}`}>
                 <span>{top.name}{top.isBot ? " (bot)" : ""}</span>
                 <span className="muted">{["East", "South", "West", "North"][(top.seat - game.dealerSeat + 4) % 4]} · {top.score}</span>
                 {!top.isBot && (
@@ -271,7 +280,7 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-left">
           {left && (
             <>
-              <div className="seat-label">
+              <div className={`seat-label${game.turnSeat === left.seat ? " active" : ""}`}>
                 <span>{left.name}{left.isBot ? " (bot)" : ""}</span>
                 <span className="muted">{["East", "South", "West", "North"][(left.seat - game.dealerSeat + 4) % 4]} · {left.score}</span>
                 {!left.isBot && (
@@ -315,7 +324,7 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-right">
           {right && (
             <>
-              <div className="seat-label">
+              <div className={`seat-label${game.turnSeat === right.seat ? " active" : ""}`}>
                 <span>{right.name}{right.isBot ? " (bot)" : ""}</span>
                 <span className="muted">{["East", "South", "West", "North"][(right.seat - game.dealerSeat + 4) % 4]} · {right.score}</span>
                 {!right.isBot && (
@@ -338,7 +347,67 @@ export default function Room({ roomId }: { roomId: string }) {
           )}
         </div>
 
+        <div className="table-actions">
+          {claim ? (
+            chiSelect && chowOptions.length > 1 ? (
+              <div className="chi-panel">
+                <div className="chi-panel-options">
+                  {chowOptions.map((o, i) => (
+                    <button key={i} className="chi-option" onClick={() => onClaim(o)}>
+                      {o.tiles.map((t, ti) => (
+                        <TileFace key={ti} tile={t} size="small" seat="bottom" kind="hand" />
+                      ))}
+                    </button>
+                  ))}
+                </div>
+                <button className="chi-back" onClick={() => setChiSelect(false)}>
+                  <img src="/tiles/chi_pannel_back_up1.png" alt="Back" />
+                </button>
+              </div>
+            ) : (
+              <>
+                {otherOptions.map((o, i) => (
+                  <ActionButton
+                    key={i}
+                    src={`/tiles/${o.type === "hu" ? "win" : o.type === "pung" ? "pung" : "kong"}_up_0.png`}
+                    alt={o.type === "hu" ? "Win" : o.type === "pung" ? "Pong" : "Kong"}
+                    onClick={() => onClaim(o)}
+                  />
+                ))}
+                {chowOptions.length > 0 && (
+                  <ActionButton
+                    src="/tiles/chow_up_0.png"
+                    alt="Chow"
+                    onClick={() => (chowOptions.length > 1 ? setChiSelect(true) : onClaim(chowOptions[0]))}
+                  />
+                )}
+                <ActionButton src="/tiles/pass_up_0.png" alt="Pass" onClick={onPass} />
+              </>
+            )
+          ) : myTurn ? (
+            <>
+              {canWin && <ActionButton src="/tiles/self_drawn_up_0.png" alt="Win" onClick={onSelfDrawWin} />}
+              <button className="btn" onClick={onDiscard} disabled={selectedIndex === null}>
+                Discard
+              </button>
+              {myHand.filter((t) => t < 41).length < maxHandSize(myMelds) && (
+                <button className="btn secondary" onClick={onDraw}>
+                  Draw
+                </button>
+              )}
+            </>
+          ) : (
+            <span className="muted">Waiting for {seats.find((p) => p?.seat === game.turnSeat)?.name ?? "player"}...</span>
+          )}
+        </div>
+
         <div className="seat-bottom">
+          {bottom && (
+            <div className={`seat-label${game.turnSeat === bottom.seat ? " active" : ""}`}>
+              <span>{bottom.name}{bottom.isBot ? " (bot)" : ""}</span>
+              <span className="muted">{["East", "South", "West", "North"][(bottom.seat - game.dealerSeat + 4) % 4]} · {bottom.score}</span>
+            </div>
+          )}
           <div className="hand-row">
             {myHand.map((t, i) => (
               <TileFace
@@ -348,6 +417,7 @@ export default function Room({ roomId }: { roomId: string }) {
                 drawn={i === drawnIndex}
                 drawnEdge={i === drawnIndex ? (i === 0 ? "left" : i === myHand.length - 1 ? "right" : "both") : undefined}
                 onClick={() => setSelectedIndex(selectedIndex === i ? null : i)}
+                onDoubleClick={() => onDiscardIndex(i)}
                 disabled={!myTurn}
               />
             ))}
@@ -367,68 +437,6 @@ export default function Room({ roomId }: { roomId: string }) {
         </div>
       </div>
 
-      <div className="table-actions">
-        {claim ? (
-          chiSelect && chowOptions.length > 1 ? (
-            <div className="chi-panel">
-              <img className="chi-panel-bg" src="/tiles/chi_pannel_back_up0.png" alt="" aria-hidden="true" />
-              <div className="chi-panel-options">
-                {chowOptions.map((o, i) => (
-                  <button key={i} className="chi-option" onClick={() => onClaim(o)}>
-                    {o.tiles.map((t, ti) => (
-                      <TileFace key={ti} tile={t} size="small" seat="bottom" kind="hand" />
-                    ))}
-                  </button>
-                ))}
-              </div>
-              <button className="chi-back" onClick={() => setChiSelect(false)}>
-                <img src="/tiles/chi_pannel_down0.png" alt="Back" />
-              </button>
-            </div>
-          ) : (
-            <>
-              {otherOptions.map((o, i) => (
-                <button key={i} className="action-btn" onClick={() => onClaim(o)}>
-                  <img
-                    src={`/tiles/${o.type === "hu" ? "win" : o.type === "pung" ? "pung" : "kong"}_up_0.png`}
-                    alt={o.type === "hu" ? "Win" : o.type === "pung" ? "Pong" : "Kong"}
-                  />
-                </button>
-              ))}
-              {chowOptions.length > 0 && (
-                <button
-                  className="action-btn"
-                  onClick={() => (chowOptions.length > 1 ? setChiSelect(true) : onClaim(chowOptions[0]))}
-                >
-                  <img src="/tiles/chow_up_0.png" alt="Chow" />
-                </button>
-              )}
-              <button className="action-btn" onClick={onPass}>
-                <img src="/tiles/pass_up_0.png" alt="Pass" />
-              </button>
-            </>
-          )
-        ) : myTurn ? (
-          <>
-            {canWin && (
-              <button className="action-btn" onClick={onSelfDrawWin}>
-                <img src="/tiles/self_drawn_up_0.png" alt="Win" />
-              </button>
-            )}
-            <button className="btn" onClick={onDiscard} disabled={selectedIndex === null}>
-              Discard
-            </button>
-            {myHand.filter((t) => t < 41).length < maxHandSize(myMelds) && (
-              <button className="btn secondary" onClick={onDraw}>
-                Draw
-              </button>
-            )}
-          </>
-        ) : (
-          <span className="muted">Waiting for {seats.find((p) => p?.seat === game.turnSeat)?.name ?? "player"}...</span>
-        )}
-      </div>
-
       {waits.length > 0 && (
         <p className="muted table-hint">Waiting for: {waits.map(tileName).join(", ")}</p>
       )}
@@ -445,12 +453,46 @@ export default function Room({ roomId }: { roomId: string }) {
             <ul className="fan-list">
               {Object.values(game.players)
                 .sort((a, b) => b.score - a.score)
-                .map((p) => (
-                  <li key={p.id}>
-                    <span>{p.name}</span>
-                    <span>{p.score}</span>
-                  </li>
-                ))}
+                .map((p) => {
+                  const isWinner = game.winResult?.winnerId === p.id
+                  const open = isWinner && expandedWinner
+                  return (
+                    <li key={p.id} className="result-row">
+                      <button
+                        className="result-head"
+                        onClick={() => isWinner && setExpandedWinner(!expandedWinner)}
+                        disabled={!isWinner}
+                      >
+                        <span>{p.name}</span>
+                        <span>{p.score}</span>
+                      </button>
+                      {open && game.winResult && (
+                        <div className="result-detail">
+                          <div className="meld-row">
+                            {game.winResult.hand.map((t, i) => (
+                              <TileFace key={i} tile={t} size="small" />
+                            ))}
+                            {game.winResult.melds.flatMap((m, mi) =>
+                              m.tiles.map((t, ti) => <TileFace key={`${mi}-${ti}`} tile={t} size="small" />)
+                            )}
+                          </div>
+                          <ul className="fan-list">
+                            {game.winResult.fans.map((f, i) => (
+                              <li key={i}>
+                                <span>{f.name}</span>
+                                <span>{f.value}</span>
+                              </li>
+                            ))}
+                            <li className="fan-total">
+                              <span>Total</span>
+                              <span>{game.winResult.total}</span>
+                            </li>
+                          </ul>
+                        </div>
+                      )}
+                    </li>
+                  )
+                })}
             </ul>
             <button className="btn" style={{ marginTop: 12 }} onClick={onNextGame}>
               Next game

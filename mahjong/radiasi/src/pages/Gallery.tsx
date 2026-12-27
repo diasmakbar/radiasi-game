@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { ReactNode } from "react"
-import { TileFace, TileBack, DiscardRow } from "../components/Tile"
+import { TileFace, TileBack, DiscardRow, ActionButton } from "../components/Tile"
 import HelpModal from "../components/HelpModal"
 import type { Tile } from "../lib/tiles"
 import { tileName } from "../lib/tiles"
@@ -68,6 +68,12 @@ export default function Gallery() {
             <span className="muted">South · 0</span>
           </div>
         </Item>
+        <Item name="seat-label active (current turn, bold)">
+          <div className="seat-label active">
+            <span>Alice</span>
+            <span className="muted">East · 12</span>
+          </div>
+        </Item>
       </Section>
 
       <Section title="Tile backs">
@@ -101,7 +107,7 @@ export default function Gallery() {
         <Item name="hand tile (disabled)">
           <TileFace tile={1} disabled />
         </Item>
-        <Item name="hand tile (flower, no baipai)">
+        <Item name="hand tile (flower, with baipai)">
           <TileFace tile={41} />
         </Item>
       </Section>
@@ -153,36 +159,24 @@ export default function Gallery() {
         </Item>
       </Section>
 
-      <Section title="Action buttons">
-        <Item name="chow_up_0">
-          <button className="action-btn">
-            <img src="/tiles/chow_up_0.png" alt="Chow" />
-          </button>
+      <Section title="Action buttons (cpgh_back background)">
+        <Item name="Chow">
+          <ActionButton src="/tiles/chow_up_0.png" alt="Chow" onClick={() => {}} />
         </Item>
-        <Item name="pung_up_0">
-          <button className="action-btn">
-            <img src="/tiles/pung_up_0.png" alt="Pong" />
-          </button>
+        <Item name="Pong">
+          <ActionButton src="/tiles/pung_up_0.png" alt="Pong" onClick={() => {}} />
         </Item>
-        <Item name="kong_up_0">
-          <button className="action-btn">
-            <img src="/tiles/kong_up_0.png" alt="Kong" />
-          </button>
+        <Item name="Kong">
+          <ActionButton src="/tiles/kong_up_0.png" alt="Kong" onClick={() => {}} />
         </Item>
-        <Item name="pass_up_0">
-          <button className="action-btn">
-            <img src="/tiles/pass_up_0.png" alt="Pass" />
-          </button>
+        <Item name="Pass">
+          <ActionButton src="/tiles/pass_up_0.png" alt="Pass" onClick={() => {}} />
         </Item>
-        <Item name="win_up_0">
-          <button className="action-btn">
-            <img src="/tiles/win_up_0.png" alt="Win" />
-          </button>
+        <Item name="Win">
+          <ActionButton src="/tiles/win_up_0.png" alt="Win" onClick={() => {}} />
         </Item>
-        <Item name="self_drawn_up_0">
-          <button className="action-btn">
-            <img src="/tiles/self_drawn_up_0.png" alt="Self drawn" />
-          </button>
+        <Item name="Self drawn">
+          <ActionButton src="/tiles/self_drawn_up_0.png" alt="Self drawn" onClick={() => {}} />
         </Item>
         <Item name="Discard button">
           <button className="btn">Discard</button>
@@ -193,9 +187,8 @@ export default function Gallery() {
       </Section>
 
       <Section title="Chi select panel">
-        <Item name="chi-panel (multiple chow options)">
+        <Item name="chi-panel (multiple chow options, back lit)">
           <div className="chi-panel">
-            <img className="chi-panel-bg" src="/tiles/chi_pannel_back_up0.png" alt="" aria-hidden="true" />
             <div className="chi-panel-options">
               <button className="chi-option">
                 <TileFace tile={1} size="small" seat="bottom" kind="hand" />
@@ -209,7 +202,7 @@ export default function Gallery() {
               </button>
             </div>
             <button className="chi-back">
-              <img src="/tiles/chi_pannel_down0.png" alt="Back" />
+              <img src="/tiles/chi_pannel_back_up1.png" alt="Back" />
             </button>
           </div>
         </Item>
@@ -255,17 +248,64 @@ export default function Gallery() {
       </Section>
 
       <Section title="Modals">
-        <Item name="Round complete modal">
+        <Item name="Round complete modal (collapsed)">
           <div className="modal" style={{ maxWidth: 300 }}>
             <h2>Round complete</h2>
             <ul className="fan-list">
-              <li>
-                <span>Alice</span>
-                <span>24</span>
+              <li className="result-row">
+                <button className="result-head">
+                  <span>Alice</span>
+                  <span>24</span>
+                </button>
               </li>
-              <li>
-                <span>Bot 1</span>
-                <span>-8</span>
+              <li className="result-row">
+                <button className="result-head" disabled>
+                  <span>Bot 1</span>
+                  <span>-8</span>
+                </button>
+              </li>
+            </ul>
+            <button className="btn" style={{ marginTop: 12 }}>
+              Next game
+            </button>
+          </div>
+        </Item>
+        <Item name="Round complete modal (winner expanded)">
+          <div className="modal" style={{ maxWidth: 300 }}>
+            <h2>Round complete</h2>
+            <ul className="fan-list">
+              <li className="result-row">
+                <button className="result-head">
+                  <span>Alice</span>
+                  <span>24</span>
+                </button>
+                <div className="result-detail">
+                  <div className="meld-row">
+                    {HAND.map((t, i) => (
+                      <TileFace key={i} tile={t} size="small" />
+                    ))}
+                  </div>
+                  <ul className="fan-list">
+                    <li>
+                      <span>All Chows</span>
+                      <span>2</span>
+                    </li>
+                    <li>
+                      <span>One Voided Suit</span>
+                      <span>1</span>
+                    </li>
+                    <li className="fan-total">
+                      <span>Total</span>
+                      <span>3</span>
+                    </li>
+                  </ul>
+                </div>
+              </li>
+              <li className="result-row">
+                <button className="result-head" disabled>
+                  <span>Bot 1</span>
+                  <span>-8</span>
+                </button>
               </li>
             </ul>
             <button className="btn" style={{ marginTop: 12 }}>
@@ -438,7 +478,16 @@ export default function Gallery() {
                   ))}
                 </div>
               </div>
+              <div className="table-actions">
+                <ActionButton src="/tiles/chow_up_0.png" alt="Chow" onClick={() => {}} />
+                <ActionButton src="/tiles/pung_up_0.png" alt="Pong" onClick={() => {}} />
+                <ActionButton src="/tiles/pass_up_0.png" alt="Pass" onClick={() => {}} />
+              </div>
               <div className="seat-bottom">
+                <div className="seat-label active">
+                  <span>Alice</span>
+                  <span className="muted">East · 12</span>
+                </div>
                 <div className="hand-row">
                   {HAND.map((t, i) => (
                     <TileFace key={i} tile={t} selected={i === 3} drawn={i === HAND.length - 1} drawnEdge="right" />
@@ -449,17 +498,6 @@ export default function Gallery() {
                   <TileFace tile={42} size="small" />
                 </div>
               </div>
-            </div>
-            <div className="table-actions">
-              <button className="action-btn">
-                <img src="/tiles/chow_up_0.png" alt="Chow" />
-              </button>
-              <button className="action-btn">
-                <img src="/tiles/pung_up_0.png" alt="Pong" />
-              </button>
-              <button className="action-btn">
-                <img src="/tiles/pass_up_0.png" alt="Pass" />
-              </button>
             </div>
           </div>
         </Item>

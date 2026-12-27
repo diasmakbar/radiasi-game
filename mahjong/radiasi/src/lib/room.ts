@@ -28,6 +28,7 @@ export function normalizeGame(raw: GameState): GameState {
     kickVotes: raw.kickVotes ?? {},
     roundScores: raw.roundScores ?? {},
     minFan: raw.minFan ?? 0,
+    winResult: raw.winResult ?? null,
     pendingClaim: raw.pendingClaim
       ? { ...raw.pendingClaim, options: raw.pendingClaim.options ?? [] }
       : null,
@@ -86,6 +87,7 @@ export function createGame(roomId: string, hostId: string, hostName: string, min
     kickVotes: {},
     roundScores: {},
     minFan,
+    winResult: null,
   }
 }
 
@@ -141,6 +143,7 @@ export function startGame(game: GameState): GameState {
     turnSeat: filled.dealerSeat,
     lastDiscard: null,
     pendingClaim: null,
+    winResult: null,
     lastEvent: "Game started",
     updatedAt: Date.now(),
   }
@@ -351,7 +354,22 @@ export function declareWin(game: GameState, playerId: string, selfDrawn: boolean
       players[other.id] = { ...other, score: other.score - pay }
     }
   }
-  return { ...game, players, status: "ended", lastEvent: `${p.name} wins with ${total} fan`, updatedAt: Date.now() }
+  return {
+    ...game,
+    players,
+    status: "ended",
+    winResult: {
+      winnerId: playerId,
+      selfDrawn,
+      fans: result.fans.map((f) => ({ name: f.name, value: f.value })),
+      total,
+      hand: p.hand,
+      melds: p.melds,
+      chuckerSeat,
+    },
+    lastEvent: `${p.name} wins with ${total} fan`,
+    updatedAt: Date.now(),
+  }
 }
 
 export function botTurn(game: GameState): GameState {

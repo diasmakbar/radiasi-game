@@ -23,6 +23,16 @@ export interface ClaimOption {
   tiles: Tile[]
 }
 
+export interface WinResult {
+  winnerId: string
+  selfDrawn: boolean
+  fans: { name: string; value: number }[]
+  total: number
+  hand: Tile[]
+  melds: Meld[]
+  chuckerSeat?: Seat
+}
+
 export interface PendingClaim {
   playerId: string
   tile: Tile
@@ -50,6 +60,7 @@ export interface GameState {
   kickVotes: Record<string, Record<string, boolean>>
   roundScores: Record<string, number>
   minFan: number
+  winResult: WinResult | null
 }
 
 export interface RoomMeta {
