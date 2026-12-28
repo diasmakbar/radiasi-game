@@ -28,6 +28,25 @@ export const TUNING = {
     claim: 70,
   },
 
+  // Flower glyph size (% of face), screen-space nudge (% of glyph size) and
+  // column gap (px) per direction.
+  flower: {
+    glyphTop: 70,
+    glyphBottom: 70,
+    glyphLeft: 85,
+    glyphRight: 85,
+    offsetXTop: 0,
+    offsetYTop: -45,
+    offsetXBottom: 0,
+    offsetYBottom: 0,
+    offsetXLeft: 0,
+    offsetYLeft: -10,
+    offsetXRight: 0,
+    offsetYRight: -10,
+    gapLeft: -50,
+    gapRight: -50,
+  },
+
   // Glyph vertical nudge, as a % of the glyph height. Positive = down, negative = up.
   glyphOffset: {
     hand: 5,
@@ -47,7 +66,7 @@ export const TUNING = {
     smallHeight: 80.6,
     // Rotated claimed tile uses player0_pushdown_baipai (portrait), whose face
     // is the top 82.3% (green strip at the bottom).
-    rotatedTop: 0,
+    rotatedTop: -10,
     rotatedHeight: 82.3,
     discardTopTop: 0,
     discardTopHeight: 82.9,
@@ -68,19 +87,27 @@ export const TUNING = {
     right: 10,
   },
 
-  // Gap between adjacent discard tiles (px). Left/right use the same value
-  // between tiles in a column and between the 6-tile columns.
+  // Gap between adjacent discard tiles (px). Negative = overlap.
   discardGap: {
     top: 0,
     bottom: 0,
-    left: 0,
-    right: 0,
+    left: -50,
+    right: -50,
+  },
+
+  // Gap between the 6-tile rows/columns of discards (px). Negative = overlap.
+  discardColumnGap: {
+    top: -5,
+    bottom: -5,
+    left: -10,
+    right: -10,
   },
 
   // Margin around the rotated claimed tile in a meld row (px).
   meldRotatedMargin: 0,
 
-  // Vertical nudge for the rotated claimed tile in a meld row (px). Negative = up.
+  // Nudge for the rotated claimed tile in a meld row (px). Negative = up/left.
+  meldRotatedOffsetX: 0,
   meldRotatedOffsetY: -10,
 
   // Gap between melds and between the melds and the concealed hand (px).
@@ -141,6 +168,21 @@ export function applyTuning() {
   root.setProperty("--glyph-scale-discard-right", pct(t.glyph.discardRight))
   root.setProperty("--glyph-scale-claim", pct(t.glyph.claim))
 
+  root.setProperty("--flower-glyph-top", pct(t.flower.glyphTop))
+  root.setProperty("--flower-glyph-bottom", pct(t.flower.glyphBottom))
+  root.setProperty("--flower-glyph-left", pct(t.flower.glyphLeft))
+  root.setProperty("--flower-glyph-right", pct(t.flower.glyphRight))
+  root.setProperty("--flower-offset-x-top", pct(t.flower.offsetXTop))
+  root.setProperty("--flower-offset-y-top", pct(t.flower.offsetYTop))
+  root.setProperty("--flower-offset-x-bottom", pct(t.flower.offsetXBottom))
+  root.setProperty("--flower-offset-y-bottom", pct(t.flower.offsetYBottom))
+  root.setProperty("--flower-offset-x-left", pct(t.flower.offsetXLeft))
+  root.setProperty("--flower-offset-y-left", pct(t.flower.offsetYLeft))
+  root.setProperty("--flower-offset-x-right", pct(t.flower.offsetXRight))
+  root.setProperty("--flower-offset-y-right", pct(t.flower.offsetYRight))
+  root.setProperty("--flower-gap-left", px(t.flower.gapLeft))
+  root.setProperty("--flower-gap-right", px(t.flower.gapRight))
+
   root.setProperty("--glyph-offset-hand", pct(t.glyphOffset.hand))
   root.setProperty("--glyph-offset-small", pct(t.glyphOffset.small))
   root.setProperty("--glyph-offset-discard-top", pct(t.glyphOffset.discardTop))
@@ -174,9 +216,14 @@ export function applyTuning() {
   root.setProperty("--discard-gap-bottom", px(t.discardGap.bottom))
   root.setProperty("--discard-gap-left", px(t.discardGap.left))
   root.setProperty("--discard-gap-right", px(t.discardGap.right))
+  root.setProperty("--discard-column-gap-top", px(t.discardColumnGap.top))
+  root.setProperty("--discard-column-gap-bottom", px(t.discardColumnGap.bottom))
+  root.setProperty("--discard-column-gap-left", px(t.discardColumnGap.left))
+  root.setProperty("--discard-column-gap-right", px(t.discardColumnGap.right))
   root.setProperty("--discard-edge-gap-left", px(t.discardEdgeGap.left))
   root.setProperty("--discard-edge-gap-right", px(t.discardEdgeGap.right))
   root.setProperty("--meld-rotated-margin", px(t.meldRotatedMargin))
+  root.setProperty("--meld-rotated-offset-x", px(t.meldRotatedOffsetX))
   root.setProperty("--meld-rotated-offset-y", px(t.meldRotatedOffsetY))
   root.setProperty("--meld-gap", px(t.meldGap))
 

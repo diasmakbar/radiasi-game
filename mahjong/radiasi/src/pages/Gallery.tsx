@@ -288,7 +288,10 @@ export default function Gallery() {
 
       <Section title="Center area">
         <Item name="center-wall (no claim)">
-          <span className="center-wall">Wall 42</span>
+          <div className="center-tile">
+            <span className="center-wall">Wall 42</span>
+            <img className="center-angang" src="/tiles/left_right_angang.png" alt="" aria-hidden="true" />
+          </div>
         </Item>
         <Item name="center-tile (claim prompt)">
           <div className="center-tile">

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react"
 import type { Tile, TilePrefix } from "../lib/tiles"
 import { tileImage, tileName } from "../lib/tiles"
 import type { Meld } from "../lib/hand"
@@ -42,6 +43,8 @@ export function TileFace({
   size = "hand",
   seat = "bottom",
   kind = "hand",
+  flower,
+  style,
   onClick,
   onDoubleClick,
   selected,
@@ -56,6 +59,8 @@ export function TileFace({
   size?: "hand" | "discard" | "small" | "claim"
   seat?: SeatSide
   kind?: "hand" | "discard" | "claim"
+  flower?: boolean
+  style?: CSSProperties
   onClick?: () => void
   onDoubleClick?: () => void
   selected?: boolean
@@ -69,7 +74,7 @@ export function TileFace({
 }) {
   const body = rotatedBody ?? (kind === "hand" ? SEAT_BODY[seat] : DISCARD_BODY[seat])
   const glyphPrefix = kind === "hand" ? SEAT_GLYPH[seat] : DISCARD_GLYPH[seat]
-  const cls = `tile-face ${size} seat-${seat} kind-${kind}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}${rotated ? ` rot-${rotated}` : ""}`
+  const cls = `tile-face ${size} seat-${seat} kind-${kind}${flower ? " flower" : ""}${selected ? " selected" : ""}${drawn ? ` drawn drawn-${drawnEdge ?? "both"}` : ""}${rotated ? ` rot-${rotated}` : ""}`
   const inner = (
     <>
       <img className="tile-body" src={body} alt="" aria-hidden="true" />
@@ -81,12 +86,12 @@ export function TileFace({
   const content = <span className="tile-inner">{inner}</span>
   if (onClick) {
     return (
-      <button className={cls} onClick={onClick} onDoubleClick={onDoubleClick} disabled={disabled} aria-label={tileName(tile)}>
+      <button className={cls} style={style} onClick={onClick} onDoubleClick={onDoubleClick} disabled={disabled} aria-label={tileName(tile)}>
         {content}
       </button>
     )
   }
-  return <span className={cls}>{content}</span>
+  return <span className={cls} style={style}>{content}</span>
 }
 
 export function ActionButton({ src, alt, onClick }: { src: string; alt: string; onClick: () => void }) {
@@ -114,7 +119,7 @@ export function MeldRow({ melds, seat = "bottom", size = "small" }: { melds: Mel
   // Claimed tile is turned 90° cw and uses the portrait player0_pushdown_baipai
   // for every seat. Its face is the top 82.3% (green strip at the bottom).
   const rotatedBody = "/tiles/player0_pushdown_baipai.png"
-  const rotatedFace = { top: "0%", height: "82.3%" }
+  const rotatedFace = { top: `${TUNING.face.rotatedTop}%`, height: `${TUNING.face.rotatedHeight}%` }
   return (
     <div className="meld-row">
       {melds.map((m, mi) => (
@@ -147,12 +152,20 @@ export function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bott
   }
   // Newest row/column sits closest to the center for every seat.
   const ordered = side === "bottom" || side === "right" ? rows.slice().reverse() : rows
+  const vertical = side === "left" || side === "right"
   return (
     <div className={`discard-row ${side}`}>
       {ordered.map((row, ri) => (
         <div key={ri} className="discard-line">
           {row.map((t, i) => (
-            <TileFace key={i} tile={t} size="discard" seat={side} kind="discard" />
+            <TileFace
+              key={i}
+              tile={t}
+              size="discard"
+              seat={side}
+              kind="discard"
+              style={vertical ? { zIndex: row.length - i } : undefined}
+            />
           ))}
         </div>
       ))}

@@ -262,15 +262,13 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-top">
           {top && (
             <>
-              <div className={`seat-label${game.turnSeat === top.seat ? " active" : ""}`}>
-                <span>{top.name}{top.isBot ? " (bot)" : ""}</span>
-                <span className="muted">{["East", "South", "West", "North"][(top.seat - game.dealerSeat + 4) % 4]} · {top.score}</span>
-                {!top.isBot && (
-                  <button className="btn ghost kick-btn" onClick={() => onKick(top.id)}>
-                    Kick
-                  </button>
-                )}
-              </div>
+              {top.flowers.length > 0 && (
+                <div className="flower-row">
+                  {top.flowers.map((t, i) => (
+                    <TileFace key={i} tile={t} size="small" seat="top" flower />
+                  ))}
+                </div>
+              )}
               <div className="seat-hand top">
                 <MeldRow melds={top.melds} seat="top" size="hand" />
                 {game.status === "ended" ? (
@@ -287,13 +285,15 @@ export default function Room({ roomId }: { roomId: string }) {
                   </div>
                 )}
               </div>
-              {top.flowers.length > 0 && (
-                <div className="meld-row">
-                  {top.flowers.map((t, i) => (
-                    <TileFace key={i} tile={t} size="small" />
-                  ))}
-                </div>
-              )}
+              <div className={`seat-label${game.turnSeat === top.seat ? " active" : ""}`}>
+                <span>{top.name}{top.isBot ? " (bot)" : ""}</span>
+                <span className="muted">{["East", "South", "West", "North"][(top.seat - game.dealerSeat + 4) % 4]} · {top.score}</span>
+                {!top.isBot && (
+                  <button className="btn ghost kick-btn" onClick={() => onKick(top.id)}>
+                    Kick
+                  </button>
+                )}
+              </div>
             </>
           )}
         </div>
@@ -301,6 +301,13 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-left">
           {left && (
             <>
+              {left.flowers.length > 0 && (
+                <div className="flower-row vertical">
+                  {left.flowers.map((t, i) => (
+                    <TileFace key={i} tile={t} size="discard" seat="left" kind="discard" flower style={{ zIndex: left.flowers.length - i }} />
+                  ))}
+                </div>
+              )}
               <div className="seat-hand left">
                 <MeldRow melds={left.melds} seat="left" size="hand" />
                 {game.status === "ended" ? (
@@ -317,13 +324,6 @@ export default function Room({ roomId }: { roomId: string }) {
                   </div>
                 )}
               </div>
-              {left.flowers.length > 0 && (
-                <div className="meld-row">
-                  {left.flowers.map((t, i) => (
-                    <TileFace key={i} tile={t} size="small" />
-                  ))}
-                </div>
-              )}
             </>
           )}
         </div>
@@ -351,7 +351,10 @@ export default function Room({ roomId }: { roomId: string }) {
                 {claim && game.lastDiscard ? (
                   <TileFace tile={game.lastDiscard.tile} size="claim" seat="claim" kind="claim" />
                 ) : (
-                  <span className="center-wall">Wall {game.wall.length}</span>
+                  <>
+                    <span className="center-wall">Wall {game.wall.length}</span>
+                    <img className="center-angang" src="/tiles/left_right_angang.png" alt="" aria-hidden="true" />
+                  </>
                 )}
               </div>
               <DiscardRow tiles={right?.discards ?? []} side="right" />
@@ -396,9 +399,11 @@ export default function Room({ roomId }: { roomId: string }) {
               ) : myTurn ? (
                 <>
                   {canWin && <ActionButton src="/tiles/self_drawn_up_0.png" alt="Win" onClick={onSelfDrawWin} />}
-                  <button className="btn" onClick={onDiscard} disabled={selectedIndex === null}>
-                    Discard
-                  </button>
+                  {selectedIndex !== null && (
+                    <button className="btn" onClick={onDiscard}>
+                      Discard
+                    </button>
+                  )}
                   {myHand.filter((t) => t < 41).length < maxHandSize(myMelds) && (
                     <button className="btn secondary" onClick={onDraw}>
                       Draw
@@ -446,9 +451,9 @@ export default function Room({ roomId }: { roomId: string }) {
                 )}
               </div>
               {right.flowers.length > 0 && (
-                <div className="meld-row">
+                <div className="flower-row vertical">
                   {right.flowers.map((t, i) => (
-                    <TileFace key={i} tile={t} size="small" />
+                    <TileFace key={i} tile={t} size="discard" seat="right" kind="discard" flower style={{ zIndex: right.flowers.length - i }} />
                   ))}
                 </div>
               )}
@@ -479,23 +484,25 @@ export default function Room({ roomId }: { roomId: string }) {
           )}
           <div className="hand-row">
             <MeldRow melds={myMelds} size="hand" />
-            {myHand.map((t, i) => (
-              <TileFace
-                key={`${t}-${i}`}
-                tile={t}
-                selected={selectedIndex === i}
-                drawn={i === drawnIndex}
-                drawnEdge={i === drawnIndex ? (i === 0 ? "left" : i === myHand.length - 1 ? "right" : "both") : undefined}
-                onClick={() => setSelectedIndex(selectedIndex === i ? null : i)}
-                onDoubleClick={() => onDiscardIndex(i)}
-                disabled={!myTurn}
-              />
-            ))}
+            <div className="hand-group">
+              {myHand.map((t, i) => (
+                <TileFace
+                  key={`${t}-${i}`}
+                  tile={t}
+                  selected={selectedIndex === i}
+                  drawn={i === drawnIndex}
+                  drawnEdge={i === drawnIndex ? (i === 0 ? "left" : i === myHand.length - 1 ? "right" : "both") : undefined}
+                  onClick={() => setSelectedIndex(selectedIndex === i ? null : i)}
+                  onDoubleClick={() => onDiscardIndex(i)}
+                  disabled={!myTurn}
+                />
+              ))}
+            </div>
           </div>
           {myFlowers.length > 0 && (
-            <div className="meld-row">
+            <div className="flower-row">
               {myFlowers.map((t, i) => (
-                <TileFace key={i} tile={t} size="small" />
+                <TileFace key={i} tile={t} size="small" flower />
               ))}
             </div>
           )}
