@@ -3,7 +3,8 @@ import { buildDeck, shuffle, sortTiles, isFlower, tileSuit, tileRank, isHonor, H
 import type { Meld } from "./hand"
 import { isWinningHand } from "./hand"
 import type { GameState, PlayerState, Seat, ClaimOption } from "./types"
-import { botChooseDiscard, botShouldClaim } from "./bot"
+import type { Level } from "./newbot"
+import { buildView, fromBotTile, makeBot, toBotClaims, toBotTile, toEngineClaimOption } from "./newbotAdapter"
 import { scoreHand } from "./scoring"
 import type { ScoreContext } from "./scoring"
 
@@ -28,6 +29,7 @@ export function normalizeGame(raw: GameState): GameState {
     kickVotes: raw.kickVotes ?? {},
     roundScores: raw.roundScores ?? {},
     minFan: raw.minFan ?? 0,
+    botLevel: raw.botLevel ?? "medium",
     winResult: raw.winResult
       ? {
           ...raw.winResult,
@@ -72,7 +74,7 @@ export function createPlayer(id: string, name: string, seat: Seat, isBot: boolea
   }
 }
 
-export function createGame(roomId: string, hostId: string, hostName: string, minFan = 0): GameState {
+export function createGame(roomId: string, hostId: string, hostName: string, minFan = 0, botLevel: Level = "medium"): GameState {
   const players: Record<string, PlayerState> = {}
   players[hostId] = createPlayer(hostId, hostName, 0, false)
   return {
@@ -94,6 +96,7 @@ export function createGame(roomId: string, hostId: string, hostName: string, min
     kickVotes: {},
     roundScores: {},
     minFan,
+    botLevel,
     winResult: null,
   }
 }
@@ -408,10 +411,15 @@ export function declareWin(game: GameState, playerId: string, selfDrawn: boolean
 export function botTurn(game: GameState): GameState {
   const p = Object.values(game.players).find((x) => x.seat === game.turnSeat)
   if (!p || !p.isBot) return game
-  const g = game
-  if (isWinningHand(p.hand, p.melds) && canWinWithFan(g, p, true)) return declareWin(g, p.id, true)
-  const tile = botChooseDiscard({ hand: p.hand, melds: p.melds, visible: [], wallCount: g.wall.length })
-  return discardTile(g, p.id, tile)
+  const bot = makeBot(game)
+  const view = buildView(game, p)
+  const hand = p.hand.filter((t) => !isFlower(t))
+  const drawn = p.drawnTile !== null && !isFlower(p.drawnTile) ? p.drawnTile : hand[hand.length - 1]
+  if (drawn !== undefined && bot.shouldWin(view, toBotTile(drawn), true)) {
+    return declareWin(game, p.id, true)
+  }
+  const tile = fromBotTile(bot.chooseDiscard(view))
+  return discardTile(game, p.id, tile)
 }
 
 export function botClaim(game: GameState): GameState {
@@ -420,9 +428,17 @@ export function botClaim(game: GameState): GameState {
   if (!p || !p.isBot) return game
   const option = game.pendingClaim.options.find((o) => o.type === "hu")
   if (option) return applyClaim(game, p.id, option)
-  const claim = game.pendingClaim.options.find((o) => o.type === "pung" || o.type === "kong" || o.type === "chow")
-  if (claim && claim.type !== "hu" && botShouldClaim({ hand: p.hand, melds: p.melds, visible: [], wallCount: game.wall.length }, game.pendingClaim.tile, claim.type)) {
-    return applyClaim(game, p.id, claim)
+  const bot = makeBot(game)
+  const view = buildView(game, p)
+  const tile = game.pendingClaim.tile
+  if (bot.shouldWin(view, toBotTile(tile), false)) {
+    return declareWin(game, p.id, false, game.pendingClaim.fromSeat)
+  }
+  const candidates = toBotClaims(game.pendingClaim.options, tile)
+  const choice = bot.chooseClaim(view, toBotTile(tile), candidates.map((c) => c.claim))
+  if (choice) {
+    const picked = candidates.find((c) => c.claim === choice)
+    if (picked) return applyClaim(game, p.id, toEngineClaimOption(choice, tile))
   }
   return autoDraw({ ...game, pendingClaim: null })
 }

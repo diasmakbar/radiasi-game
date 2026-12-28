@@ -402,14 +402,31 @@ button:disabled {
   align-items: center;
 }
 
+.meld-row.seat-left,
+.meld-row.seat-right {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+
 .meld-group {
   display: flex;
   gap: 0;
   align-items: center;
 }
 
+.meld-row.seat-left .meld-group,
+.meld-row.seat-right .meld-group {
+  flex-direction: column;
+}
+
 .meld-group + .meld-group {
   margin-left: var(--meld-gap, 8px);
+}
+
+.meld-row.seat-left .meld-group + .meld-group,
+.meld-row.seat-right .meld-group + .meld-group {
+  margin-left: 0;
+  margin-top: var(--meld-gap, 8px);
 }
 
 /* A rotated tile is wider than an unrotated one, so it needs a margin on

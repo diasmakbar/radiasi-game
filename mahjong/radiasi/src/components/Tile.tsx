@@ -116,22 +116,43 @@ export const DISCARD_PER_ROW = TUNING.discardPerRow
 
 export function MeldRow({ melds, seat = "bottom", size = "small" }: { melds: Meld[]; seat?: SeatSide; size?: "small" | "hand" }) {
   if (melds.length === 0) return null
+  // Left/right melds use the same tile face as their discards: side baipai,
+  // pre-rotated glyph, and discard face/glyph offsets.
+  const side = seat === "left" || seat === "right"
+  const tileSize = side ? "discard" : size
+  const tileKind = side ? "discard" : "hand"
   // Claimed tile is turned 90° cw and uses the portrait player0_pushdown_baipai
   // for every seat. Its face is the top 82.3% (green strip at the bottom).
   const rotatedBody = "/tiles/player0_pushdown_baipai.png"
   const rotatedFace = { top: `${TUNING.face.rotatedTop}%`, height: `${TUNING.face.rotatedHeight}%` }
   return (
-    <div className="meld-row">
+    <div className={`meld-row seat-${seat}`}>
       {melds.map((m, mi) => (
         <div key={mi} className="meld-group">
           {m.tiles.map((t, ti) => {
             const isClaimed = m.claimedTile !== undefined && t === m.claimedTile && ti === m.tiles.indexOf(m.claimedTile)
+            // Left/right claimed tile uses the small tile box (26x40) with the
+            // bottom-seat baipai and glyph, no rotation. Nudge it toward the
+            // table center: left seat right 10px, right seat left 10px.
+            if (side && isClaimed) {
+              return (
+                <TileFace
+                  key={`${mi}-${ti}`}
+                  tile={t}
+                  size="small"
+                  seat="bottom"
+                  kind="discard"
+                  style={{ transform: `translateX(${seat === "left" ? -9.5 : -9.5}px)` }}
+                />
+              )
+            }
             return (
               <TileFace
                 key={`${mi}-${ti}`}
                 tile={t}
-                size={size}
+                size={tileSize}
                 seat={seat}
+                kind={tileKind}
                 rotated={isClaimed ? "cw" : undefined}
                 rotatedBody={isClaimed ? rotatedBody : undefined}
                 rotatedFace={isClaimed ? rotatedFace : undefined}

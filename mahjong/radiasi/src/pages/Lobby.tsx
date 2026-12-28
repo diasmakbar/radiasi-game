@@ -2,12 +2,14 @@ import { useState } from "react"
 import { getPlayerId, newRoomId } from "../lib/playerId"
 import { db, ref, get, set } from "../firebase"
 import { createGame } from "../lib/room"
+import type { Level } from "../lib/newbot"
 import HelpModal from "../components/HelpModal"
 
 export default function Lobby() {
   const [name, setName] = useState("")
   const [roomId, setRoomId] = useState("")
   const [minFan, setMinFan] = useState(0)
+  const [botLevel, setBotLevel] = useState<Level>("medium")
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
@@ -23,7 +25,7 @@ export default function Lobby() {
     setError("")
     try {
       const id = newRoomId()
-      const game = createGame(id, playerId, name.trim(), minFan)
+      const game = createGame(id, playerId, name.trim(), minFan, botLevel)
       await set(ref(db, `games/mahjong/${id}`), game)
       history.pushState({ playerName: name.trim() }, "", `/room/${id}`)
       window.dispatchEvent(new PopStateEvent("popstate"))
@@ -91,6 +93,20 @@ export default function Lobby() {
           value={minFan}
           onChange={(e) => setMinFan(Math.max(0, Math.min(88, Number(e.target.value) || 0)))}
         />
+
+        <label className="muted" htmlFor="botlevel">
+          Bot level
+        </label>
+        <select
+          id="botlevel"
+          className="field"
+          value={botLevel}
+          onChange={(e) => setBotLevel(e.target.value as Level)}
+        >
+          <option value="easy">Easy</option>
+          <option value="medium">Normal</option>
+          <option value="hard">Hard</option>
+        </select>
 
         <button className="btn" onClick={createRoom} disabled={busy}>
           Create room

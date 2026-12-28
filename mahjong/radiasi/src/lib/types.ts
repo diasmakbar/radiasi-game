@@ -1,5 +1,6 @@
 import type { Tile } from "./tiles"
 import type { Meld } from "./hand"
+import type { Level } from "./newbot"
 
 export type Seat = 0 | 1 | 2 | 3
 
@@ -61,6 +62,7 @@ export interface GameState {
   kickVotes: Record<string, Record<string, boolean>>
   roundScores: Record<string, number>
   minFan: number
+  botLevel: Level
   winResult: WinResult | null
 }
 
