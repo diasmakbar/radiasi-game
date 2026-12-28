@@ -256,6 +256,34 @@ button:disabled {
   padding-bottom: 6px;
 }
 
+.hand-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--meld-gap, 8px);
+}
+
+.hand-row .meld-row {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+
+.seat-hand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--meld-gap, 8px);
+}
+
+.seat-hand.top {
+  flex-direction: row;
+}
+
+.seat-hand.left,
+.seat-hand.right {
+  flex-direction: column;
+}
+
 .seat-label {
   display: flex;
   gap: 8px;
@@ -319,6 +347,8 @@ button:disabled {
   display: block;
 }
 
+/* duimian_hand.png is upright for the top seat; left_hand.png / right_hand.png
+   are already drawn in the side orientation, so they are not rotated here. */
 .tile-back.top img {
   transform: translate(-50%, -50%) rotate(180deg);
 }
@@ -329,12 +359,12 @@ button:disabled {
   height: 26px;
 }
 
-.tile-back.left img {
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-
+/* The left/right hand PNGs are 70x170 portrait art; when the deck is laid out
+   as a vertical column the box is 26x40, so the image fills that box upright. */
+.tile-back.left img,
 .tile-back.right img {
-  transform: translate(-50%, -50%) rotate(-90deg);
+  width: 26px;
+  height: 40px;
 }
 
 .meld-row {
@@ -345,11 +375,24 @@ button:disabled {
   align-items: center;
 }
 
-/* A rotated small tile is 40px wide instead of 26px, so it needs 7px on each
-   side to keep the same visual gap as an unrotated tile. */
+.meld-group {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.meld-group + .meld-group {
+  margin-left: var(--meld-gap, 8px);
+}
+
+/* A rotated tile is wider than an unrotated one, so it needs a margin on
+   each side to keep the same visual gap as an unrotated tile. */
 .meld-row .tile-face.small.rot-cw,
-.meld-row .tile-face.small.rot-ccw {
-  margin: 0 7px;
+.meld-row .tile-face.small.rot-ccw,
+.meld-row .tile-face.hand.rot-cw,
+.meld-row .tile-face.hand.rot-ccw {
+  margin: 0 var(--meld-rotated-margin, 7px);
+  transform: translateY(var(--meld-rotated-offset-y, 0px));
 }
 
 .table-center {
@@ -425,6 +468,14 @@ button:disabled {
   align-items: center;
 }
 
+.discard-row.left {
+  gap: var(--discard-gap-left, 0px);
+}
+
+.discard-row.right {
+  gap: var(--discard-gap-right, 0px);
+}
+
 .discard-line {
   display: flex;
   gap: 0;
@@ -440,20 +491,12 @@ button:disabled {
 
 .discard-row.left .discard-line {
   flex-direction: column;
-  gap: 0;
+  gap: var(--discard-gap-left, 0px);
 }
 
 .discard-row.right .discard-line {
   flex-direction: column;
-  gap: 0;
-}
-
-.discard-row.left .discard-line > * + * {
-  margin-top: var(--discard-overlap-left, -6px);
-}
-
-.discard-row.right .discard-line > * + * {
-  margin-top: var(--discard-overlap-right, -6px);
+  gap: var(--discard-gap-right, 0px);
 }
 
 .discard-row.left {
@@ -499,9 +542,9 @@ button:disabled {
 .tile-face.rot-ccw .tile-inner {
   width: var(--tile-discard-w, 30px);
   height: var(--tile-discard-h, 46px);
+  inset: auto;
   left: 50%;
   top: 50%;
-  inset: auto;
 }
 
 .tile-face.rot-cw .tile-inner {
@@ -531,6 +574,18 @@ button:disabled {
 .tile-face.small.rot-ccw .tile-inner {
   width: var(--tile-small-w, 26px);
   height: var(--tile-small-h, 40px);
+}
+
+.tile-face.hand.rot-cw,
+.tile-face.hand.rot-ccw {
+  width: var(--tile-hand-h, 69px);
+  height: var(--tile-hand-w, 44px);
+}
+
+.tile-face.hand.rot-cw .tile-inner,
+.tile-face.hand.rot-ccw .tile-inner {
+  width: var(--tile-hand-w, 44px);
+  height: var(--tile-hand-h, 69px);
 }
 
 .tile-face.claim {
@@ -975,6 +1030,27 @@ button:disabled {
   font-size: 12px;
   color: var(--muted);
   max-width: 240px;
+}
+
+.gallery-option {
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.gallery-option:hover {
+  border-color: var(--accent);
+}
+
+.gallery-option.picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.gallery-option.picked .gallery-name {
+  color: var(--accent);
+  font-weight: 700;
 }
 
 @media (max-width: 720px) {

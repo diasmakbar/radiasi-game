@@ -262,20 +262,6 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-top">
           {top && (
             <>
-              {game.status === "ended" ? (
-                <div className="meld-row">
-                  {sortTiles(top.hand).map((t, i) => (
-                    <TileFace key={i} tile={t} size="small" />
-                  ))}
-                </div>
-              ) : (
-                <div className="hand-backs">
-                  {top.hand.map((_, i) => (
-                    <TileBack key={i} side="top" />
-                  ))}
-                </div>
-              )}
-              <MeldRow melds={top.melds} seat="top" />
               <div className={`seat-label${game.turnSeat === top.seat ? " active" : ""}`}>
                 <span>{top.name}{top.isBot ? " (bot)" : ""}</span>
                 <span className="muted">{["East", "South", "West", "North"][(top.seat - game.dealerSeat + 4) % 4]} · {top.score}</span>
@@ -285,6 +271,29 @@ export default function Room({ roomId }: { roomId: string }) {
                   </button>
                 )}
               </div>
+              <div className="seat-hand top">
+                <MeldRow melds={top.melds} seat="top" size="hand" />
+                {game.status === "ended" ? (
+                  <div className="meld-row">
+                    {sortTiles(top.hand).map((t, i) => (
+                      <TileFace key={i} tile={t} size="small" />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="hand-backs">
+                    {top.hand.map((_, i) => (
+                      <TileBack key={i} side="top" />
+                    ))}
+                  </div>
+                )}
+              </div>
+              {top.flowers.length > 0 && (
+                <div className="meld-row">
+                  {top.flowers.map((t, i) => (
+                    <TileFace key={i} tile={t} size="small" />
+                  ))}
+                </div>
+              )}
             </>
           )}
         </div>
@@ -292,20 +301,29 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-left">
           {left && (
             <>
-              {game.status === "ended" ? (
+              <div className="seat-hand left">
+                <MeldRow melds={left.melds} seat="left" size="hand" />
+                {game.status === "ended" ? (
+                  <div className="hand-backs vertical">
+                    {sortTiles(left.hand).map((t, i) => (
+                      <TileFace key={i} tile={t} size="small" rotated="cw" />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="hand-backs vertical">
+                    {left.hand.map((_, i) => (
+                      <TileBack key={i} side="left" />
+                    ))}
+                  </div>
+                )}
+              </div>
+              {left.flowers.length > 0 && (
                 <div className="meld-row">
-                  {sortTiles(left.hand).map((t, i) => (
+                  {left.flowers.map((t, i) => (
                     <TileFace key={i} tile={t} size="small" />
                   ))}
                 </div>
-              ) : (
-                <div className="hand-backs vertical">
-                  {left.hand.map((_, i) => (
-                    <TileBack key={i} side="left" />
-                  ))}
-                </div>
               )}
-              <MeldRow melds={left.melds} seat="left" />
             </>
           )}
         </div>
@@ -411,20 +429,29 @@ export default function Room({ roomId }: { roomId: string }) {
         <div className="seat-right">
           {right && (
             <>
-              {game.status === "ended" ? (
+              <div className="seat-hand right">
+                <MeldRow melds={right.melds} seat="right" size="hand" />
+                {game.status === "ended" ? (
+                  <div className="hand-backs vertical">
+                    {sortTiles(right.hand).map((t, i) => (
+                      <TileFace key={i} tile={t} size="small" rotated="ccw" />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="hand-backs vertical">
+                    {right.hand.map((_, i) => (
+                      <TileBack key={i} side="right" />
+                    ))}
+                  </div>
+                )}
+              </div>
+              {right.flowers.length > 0 && (
                 <div className="meld-row">
-                  {sortTiles(right.hand).map((t, i) => (
+                  {right.flowers.map((t, i) => (
                     <TileFace key={i} tile={t} size="small" />
                   ))}
                 </div>
-              ) : (
-                <div className="hand-backs vertical">
-                  {right.hand.map((_, i) => (
-                    <TileBack key={i} side="right" />
-                  ))}
-                </div>
               )}
-              <MeldRow melds={right.melds} seat="right" />
             </>
           )}
         </div>
@@ -451,6 +478,7 @@ export default function Room({ roomId }: { roomId: string }) {
             </div>
           )}
           <div className="hand-row">
+            <MeldRow melds={myMelds} size="hand" />
             {myHand.map((t, i) => (
               <TileFace
                 key={`${t}-${i}`}
@@ -471,7 +499,6 @@ export default function Room({ roomId }: { roomId: string }) {
               ))}
             </div>
           )}
-          <MeldRow melds={myMelds} />
         </div>
       </div>
 

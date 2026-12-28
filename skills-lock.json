@@ -1,131 +1,138 @@
 {
-  "version": 1,
   "skills": {
     "antislop": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "03a832308d32e976ba1a6885be3598c2b700a0c9fd5fd64a6b4c305f8a2009d8",
       "skillPath": "skills/antislop/SKILL.md",
-      "computedHash": "67c4d3424fe0a2f361e1fea7026cb3f3a74e1de737abde0ae500aa529af7f1cb"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-code": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "c782f8d4f928b792d3d2326db7d6ddcda01606242c1d8bca5822aa3af3581155",
       "skillPath": "skills/antislop-code/SKILL.md",
-      "computedHash": "23b04f4dc8619a20047ca9658dba4edb68d2a083b656d7f2496b471b06ca45f2"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-copywriting": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "a962d0633adffc3dd03737c03c5d6ff0e4b77a13106752fd223849303130b0bd",
       "skillPath": "skills/antislop-copywriting/SKILL.md",
-      "computedHash": "3852cd9b9df80edb3583956273a1be18dba71122093163a331767071ff82b2b5"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-human": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "52e98db9d62f8f01c29d519df23c11d9ae6714910a89e5c83fbcfe4071a2939b",
       "skillPath": "skills/antislop-human/SKILL.md",
-      "computedHash": "1407cf79a81a1c944692cb1e321d6dd7a16bf503696e05f0a7e8b8fc6e804b1d"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-layoutmobile": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "c3f54f8a065e9c371a9c5bb5076b41fc06bbeaeaca125f35459a4b8b17be34f2",
       "skillPath": "skills/antislop-layoutmobile/SKILL.md",
-      "computedHash": "2812792b86fba59415a703196ca2be4eaeac5cf3c947f24a0c81da8a3ba1d111"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-pixel": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "5dd8704c41240c08281bcdd224948b94787049f0f496ae009ec8ed7542d8d3d7",
       "skillPath": "skills/antislop-pixel/SKILL.md",
-      "computedHash": "d565a346425bfaeeddebc21caa5c077f4f84027605bb466e5d5c638eb915ff85"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "antislop-ui": {
-      "source": "miqdadbadjuber/anti-slop",
-      "sourceType": "github",
+      "computedHash": "ccf43c7809017112bbeefad6a55fcf0d990e7d9bd7a820a1c59c47d1f07f42a1",
       "skillPath": "skills/antislop-ui/SKILL.md",
-      "computedHash": "0d2b62d536e41a12e7192b4875ff4cbe1fcf388efafbcf3f96879817e5af9122"
+      "source": "miqdadbadjuber/anti-slop",
+      "sourceType": "github"
     },
     "ponytail": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
+      "computedHash": "56d72677aca02689ac89bd48734e8c19b40ab86716d1257eaf5f1238b43cda6b",
       "skillPath": "skills/ponytail/SKILL.md",
-      "computedHash": "061f887d9e3e735f85db3be3655a8936a00f24d5fb65ac4ab74a968a770fe342"
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-audit": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
+      "computedHash": "20dca08a5d047285c61702d496317eb84f501bbd573a45f3c8f93fdb3cecde4c",
       "skillPath": "skills/ponytail-audit/SKILL.md",
-      "computedHash": "1d718f893dabc01caad0dacef86444b5b4b3e1e59409527d66e8b5dd0cd85ae0"
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-debt": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
+      "computedHash": "6bcafbbd5d7ab3c09fbe1b040c2c8f3d0aae3c7e6e24339be253af354ab5cacd",
       "skillPath": "skills/ponytail-debt/SKILL.md",
-      "computedHash": "f5d1d2ab891ff0a650a90b67235e487828e7d2a189de08a1ae073032de379407"
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-gain": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
+      "computedHash": "8dc7d5a5314e0720ff2e2b740486314b4607765181ede820f6b7e86a3d5fd814",
       "skillPath": "skills/ponytail-gain/SKILL.md",
-      "computedHash": "fca2297cf7b5fd26692f6bd94d398b522e19fa81ad6e2aaebf1933575f7a6803"
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-help": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
+      "computedHash": "9e9a4a4b9a6f2b10d136e3336f06ed8cbcde047c96e585b010d5e2ca2df15bbd",
       "skillPath": "skills/ponytail-help/SKILL.md",
-      "computedHash": "d42c5297a826c987f0b4c816c254fb132376325342dab963a0da1957d65e3ab2"
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-review": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
+      "computedHash": "d3129d8175cfd80911ffae9c0ee8685688a679dbe5c02428fc2bbce6de8e900d",
       "skillPath": "skills/ponytail-review/SKILL.md",
-      "computedHash": "09a76b3ba054a5f343bbfd23240f1a39f44bfb6bb6fa05ee31b642b7b95fd74f"
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "ponytail-task-to-pr": {
-      "source": "DietrichGebert/ponytail",
-      "sourceType": "github",
+      "computedHash": "5a84266856443249609b9901f30fc5e9c9c9dfc8b00769e2aec54026c88766ba",
       "skillPath": "skills/ponytail-task-to-pr/SKILL.md",
-      "computedHash": "fc055baf0260a2c2e3127a45166a63bdd2c60153996f7a89c2afa145dd1a052a"
+      "source": "DietrichGebert/ponytail",
+      "sourceType": "github"
     },
     "rea-analysis-optimization": {
-      "source": "morluto/rea",
-      "sourceType": "github",
+      "computedHash": "70ed2fb0f1ff2fbf752bf12e561d29fd8eae6bc41c7d767ed2e248c45d44cf29",
       "skillPath": ".agents/skills/rea-analysis-optimization/SKILL.md",
-      "computedHash": "82acdce9a76c7761db7ce0bd9d7216aded4fc10449ea9773a0908e065e3e42f4"
+      "source": "morluto/rea",
+      "sourceType": "github"
     },
     "rea-artifact-format": {
-      "source": "morluto/rea",
-      "sourceType": "github",
+      "computedHash": "7f7546a8c4757c98d0ec8e090f61b34693a690fa071e0dab1196f782e3cc0cbb",
       "skillPath": ".agents/skills/rea-artifact-format/SKILL.md",
-      "computedHash": "71448a8277bf1f74ff2d3d7c9e86ec991d75b573f14dac37872198bdfac8014e"
+      "source": "morluto/rea",
+      "sourceType": "github"
     },
     "rea-bug-fix": {
-      "source": "morluto/rea",
-      "sourceType": "github",
+      "computedHash": "dcf9101cb8eaa2d84861c79eb5422e0ac1d4aad728e6dfe5d45adc121bf16912",
       "skillPath": ".agents/skills/rea-bug-fix/SKILL.md",
-      "computedHash": "b944b1ed332d9958cc48e92cff63b450d8c1d97cf21242c10dcc39563c78e76d"
+      "source": "morluto/rea",
+      "sourceType": "github"
     },
     "rea-changelog-update": {
-      "source": "morluto/rea",
-      "sourceType": "github",
+      "computedHash": "c8496ca25f5b60f491a312713df56b93ca5aa9034b6b7f29ec8f37f735e8c6e3",
       "skillPath": ".agents/skills/rea-changelog-update/SKILL.md",
-      "computedHash": "335a6294e1d77fe51d58d07685f63d051d1ad7919b0a5d1190598012574433d9"
+      "source": "morluto/rea",
+      "sourceType": "github"
     },
     "rea-ci-tests-audit": {
-      "source": "morluto/rea",
-      "sourceType": "github",
+      "computedHash": "88361e6c846df838edda3ad101a8c84dc76b8ef0e4125bbf8852f8863357c7f3",
       "skillPath": ".agents/skills/rea-ci-tests-audit/SKILL.md",
-      "computedHash": "95bfb4203ded572667c7fa3bb496ef1e98d55dcf174cc49e1786cb3111c5402b"
+      "source": "morluto/rea",
+      "sourceType": "github"
     },
     "rea-tool-design": {
-      "source": "morluto/rea",
-      "sourceType": "github",
+      "computedHash": "4211d09eb0f2e8c51b541ff1e91f03b45e13ffee22540b41f4c5665415234ded",
       "skillPath": ".agents/skills/rea-tool-design/SKILL.md",
-      "computedHash": "e539b19041be91dfde4885f9dea2e672cb5d1912aa6dfe6e734d688254e4edf7"
+      "source": "morluto/rea",
+      "sourceType": "github"
     },
     "reverse-engineer-anything": {
-      "source": "morluto/rea",
-      "sourceType": "github",
+      "computedHash": "0ca6b13963ec196a2b84af7660ccaf4ed4c86814f7e0fb67cfa42fd7369225c4",
       "skillPath": ".agents/skills/reverse-engineer-anything/SKILL.md",
-      "computedHash": "de395e53eae2c78c8414ff484344b8c0dcbe69c43e2683bfd81843fe36743e05"
+      "source": "morluto/rea",
+      "sourceType": "github"
+    },
+    "stop-overthinking": {
+      "commit": "75cef553eee2d1970661be2ea0cae979c8fe7324",
+      "computedHash": "c4833d202696237d5057bf522f4e030adb82900fc8da89b00eca73938e196bd5",
+      "skillPath": "skills/stop-overthinking/SKILL.md",
+      "source": "davidondrej/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

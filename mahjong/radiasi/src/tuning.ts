@@ -45,6 +45,10 @@ export const TUNING = {
     handHeight: 80.6,
     smallTop: 19.4,
     smallHeight: 80.6,
+    // Rotated claimed tile uses player0_pushdown_baipai (portrait), whose face
+    // is the top 82.3% (green strip at the bottom).
+    rotatedTop: 0,
+    rotatedHeight: 82.3,
     discardTopTop: 0,
     discardTopHeight: 82.9,
     discardBottomTop: 0,
@@ -64,22 +68,28 @@ export const TUNING = {
     right: 10,
   },
 
-  // Gap between adjacent top/bottom discard tiles (px).
+  // Gap between adjacent discard tiles (px). Left/right use the same value
+  // between tiles in a column and between the 6-tile columns.
   discardGap: {
     top: 0,
     bottom: 0,
+    left: 0,
+    right: 0,
   },
 
-  // Overlap between stacked left/right discard tiles (px). Negative hides the green strip.
-  discardOverlap: {
-    left: -8,
-    right: -8,
-  },
+  // Margin around the rotated claimed tile in a meld row (px).
+  meldRotatedMargin: 0,
+
+  // Vertical nudge for the rotated claimed tile in a meld row (px). Negative = up.
+  meldRotatedOffsetY: -10,
+
+  // Gap between melds and between the melds and the concealed hand (px).
+  meldGap: 8,
 
   // Pull left/right discard columns toward their hand (px). Negative = closer.
   discardEdgeGap: {
-    left: -50,
-    right: -50,
+    left: 0,
+    right: 0,
   },
 
   // Action buttons (chow / pong / kong / pass / win)
@@ -143,6 +153,8 @@ export function applyTuning() {
   root.setProperty("--face-hand-height", pct(t.face.handHeight))
   root.setProperty("--face-small-top", pct(t.face.smallTop))
   root.setProperty("--face-small-height", pct(t.face.smallHeight))
+  root.setProperty("--face-rotated-top", pct(t.face.rotatedTop))
+  root.setProperty("--face-rotated-height", pct(t.face.rotatedHeight))
   root.setProperty("--face-discard-top-top", pct(t.face.discardTopTop))
   root.setProperty("--face-discard-top-height", pct(t.face.discardTopHeight))
   root.setProperty("--face-discard-bottom-top", pct(t.face.discardBottomTop))
@@ -160,10 +172,13 @@ export function applyTuning() {
 
   root.setProperty("--discard-gap-top", px(t.discardGap.top))
   root.setProperty("--discard-gap-bottom", px(t.discardGap.bottom))
-  root.setProperty("--discard-overlap-left", px(t.discardOverlap.left))
-  root.setProperty("--discard-overlap-right", px(t.discardOverlap.right))
+  root.setProperty("--discard-gap-left", px(t.discardGap.left))
+  root.setProperty("--discard-gap-right", px(t.discardGap.right))
   root.setProperty("--discard-edge-gap-left", px(t.discardEdgeGap.left))
   root.setProperty("--discard-edge-gap-right", px(t.discardEdgeGap.right))
+  root.setProperty("--meld-rotated-margin", px(t.meldRotatedMargin))
+  root.setProperty("--meld-rotated-offset-y", px(t.meldRotatedOffsetY))
+  root.setProperty("--meld-gap", px(t.meldGap))
 
   root.setProperty("--action-btn-w", px(t.actionButton.width))
   root.setProperty("--action-btn-h", px(t.actionButton.height))

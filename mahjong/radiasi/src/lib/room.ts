@@ -397,7 +397,8 @@ export function declareWin(game: GameState, playerId: string, selfDrawn: boolean
       total,
       hand,
       melds: p.melds,
-      chuckerSeat,
+      // Firebase rejects `undefined` values, so omit chuckerSeat on a self-drawn win.
+      ...(chuckerSeat !== undefined ? { chuckerSeat } : {}),
     },
     lastEvent: `${p.name} wins with ${total} fan`,
     updatedAt: Date.now(),

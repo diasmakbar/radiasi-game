@@ -1,6 +1,6 @@
 import { useState } from "react"
 import type { ReactNode } from "react"
-import { TileFace, TileBack, DiscardRow, ActionButton } from "../components/Tile"
+import { TileFace, TileBack, DiscardRow, ActionButton, MeldRow } from "../components/Tile"
 import HelpModal from "../components/HelpModal"
 import type { Tile } from "../lib/tiles"
 import { tileName } from "../lib/tiles"
@@ -27,6 +27,42 @@ const HAND: Tile[] = [1, 2, 3, 11, 12, 13, 21, 22, 23, 30, 31, 34, 35]
 const DISCARDS: Tile[] = [4, 5, 6, 14, 15, 16, 24, 25, 26, 32, 33, 36, 7, 8]
 const FLOWERS: Tile[] = [41, 42, 43, 44, 45, 46, 47, 48]
 
+// A visual question: each option is a rendered scenario the user can pick.
+function Question({
+  id,
+  title,
+  options,
+}: {
+  id: string
+  title: string
+  options: { label: string; render: ReactNode }[]
+}) {
+  const [picked, setPicked] = useState<string | null>(null)
+  return (
+    <section className="gallery-section">
+      <h2>
+        Q{id}. {title}
+      </h2>
+      <div className="gallery-grid">
+        {options.map((o) => (
+          <button
+            key={o.label}
+            className={`gallery-item gallery-option${picked === o.label ? " picked" : ""}`}
+            onClick={() => setPicked(o.label)}
+          >
+            <div className="gallery-stage">{o.render}</div>
+            <div className="gallery-name">
+              {picked === o.label ? "✓ " : ""}
+              {o.label}
+            </div>
+          </button>
+        ))}
+      </div>
+      {picked && <p className="muted">Picked: {picked}</p>}
+    </section>
+  )
+}
+
 export default function Gallery() {
   const [help, setHelp] = useState(false)
 
@@ -36,6 +72,108 @@ export default function Gallery() {
         <h1>Mahjong visual gallery</h1>
         <p className="muted">Every visual rendered in the room, one per card, with its name.</p>
       </header>
+
+      <Question
+        id="1"
+        title="Round finished: left/right revealed hand (chosen: A, rotated column)"
+        options={[
+          {
+            label: "A. Rotated column (same orientation as their discards) ✓",
+            render: (
+              <div className="hand-backs vertical">
+                {HAND.slice(0, 8).map((t, i) => (
+                  <TileFace key={i} tile={t} size="small" rotated="cw" />
+                ))}
+              </div>
+            ),
+          },
+          {
+            label: "B. Upright column (tiles not rotated)",
+            render: (
+              <div className="hand-backs vertical">
+                {HAND.slice(0, 8).map((t, i) => (
+                  <TileFace key={i} tile={t} size="small" />
+                ))}
+              </div>
+            ),
+          },
+        ]}
+      />
+
+      <Question
+        id="2"
+        title="Claimed meld tile: baipai (chosen: B, player0_pushdown_baipai, portrait)"
+        options={[
+          {
+            label: "A. leftright_pushdown_baipai.png (landscape)",
+            render: (
+              <div className="meld-row">
+                <TileFace tile={1} size="small" />
+                <TileFace tile={2} size="small" />
+                <TileFace tile={3} size="small" rotated="cw" rotatedBody="/tiles/leftright_pushdown_baipai.png" />
+              </div>
+            ),
+          },
+          {
+            label: "B. player0_pushdown_baipai.png (portrait) ✓",
+            render: (
+              <div className="meld-row">
+                <TileFace tile={1} size="small" />
+                <TileFace tile={2} size="small" />
+                <TileFace
+                  tile={3}
+                  size="small"
+                  rotated="cw"
+                  rotatedBody="/tiles/player0_pushdown_baipai.png"
+                  rotatedFace={{ top: "0%", height: "82.3%" }}
+                />
+              </div>
+            ),
+          },
+        ]}
+      />
+
+      <Question
+        id="3"
+        title="Left/right discard gap (chosen: A, between the 6-tile columns)"
+        options={[
+          {
+            label: "A. Between the 6-tile columns (rows) ✓",
+            render: (
+              <div className="discard-row left">
+                <div className="discard-line">
+                  {DISCARDS.slice(0, 6).map((t, i) => (
+                    <TileFace key={i} tile={t} size="discard" seat="left" kind="discard" />
+                  ))}
+                </div>
+                <div className="discard-line">
+                  {DISCARDS.slice(6, 12).map((t, i) => (
+                    <TileFace key={i} tile={t} size="discard" seat="left" kind="discard" />
+                  ))}
+                </div>
+              </div>
+            ),
+          },
+          {
+            label: "B. Between the discard column and the player name",
+            render: (
+              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <div className="discard-row left">
+                  <div className="discard-line">
+                    {DISCARDS.slice(0, 6).map((t, i) => (
+                      <TileFace key={i} tile={t} size="discard" seat="left" kind="discard" />
+                    ))}
+                  </div>
+                </div>
+                <div className="seat-label rotate-cw">
+                  <span>Bot 3 (bot)</span>
+                  <span className="muted">West · 0</span>
+                </div>
+              </div>
+            ),
+          },
+        ]}
+      />
 
       <Section title="Table bar">
         <Item name="table-bar (room, game, wind, menu buttons)">
@@ -237,6 +375,20 @@ export default function Gallery() {
             <TileFace tile={6} size="small" />
           </div>
         </Item>
+        <Item name="meld-row hand size (player0, inline left of hand)">
+          <div className="hand-row">
+            <MeldRow
+              melds={[
+                { type: "pung", tiles: [34, 34, 34], concealed: true },
+                { type: "chow", tiles: [4, 5, 6], concealed: false, claimedTile: 6 },
+              ]}
+              size="hand"
+            />
+            {HAND.slice(0, 7).map((t, i) => (
+              <TileFace key={i} tile={t} />
+            ))}
+          </div>
+        </Item>
         <Item name="meld-row (flowers)">
           <div className="meld-row">
             {FLOWERS.map((t) => (
@@ -431,7 +583,7 @@ export default function Gallery() {
       </Section>
 
       <Section title="Full table">
-        <Item name="table-screen (assembled)">
+        <Item name="table-screen (assembled, in play: unclaimed pong + claimed chow + 14 discards per player)">
           <div className="table-screen" style={{ width: 720, minHeight: 520 }}>
             <div className="table-bar">
               <div>
@@ -440,7 +592,7 @@ export default function Gallery() {
               </div>
               <div className="table-bar-actions">
                 <button className="btn ghost">Situation</button>
-                <button className="btn ghost">Analyse</button>
+                <button className="btn ghost">Faan List</button>
                 <button className="btn ghost">Visible</button>
                 <button className="btn ghost">Help</button>
               </div>
@@ -451,32 +603,63 @@ export default function Gallery() {
                   <span>Bot 2 (bot)</span>
                   <span className="muted">North · 0</span>
                 </div>
-                <div className="hand-backs">
-                  {Array.from({ length: 13 }).map((_, i) => (
-                    <TileBack key={i} side="top" />
-                  ))}
+                <div className="seat-hand top">
+                  <MeldRow
+                    melds={[
+                      { type: "pung", tiles: [11, 11, 11], concealed: true },
+                      { type: "chow", tiles: [1, 2, 3], concealed: false, claimedTile: 3 },
+                    ]}
+                    seat="top"
+                    size="hand"
+                  />
+                  <div className="hand-backs">
+                    {Array.from({ length: 10 }).map((_, i) => (
+                      <TileBack key={i} side="top" />
+                    ))}
+                  </div>
+                </div>
+                <div className="meld-row">
+                  <TileFace tile={41} size="small" />
                 </div>
               </div>
+
               <div className="seat-left">
-                <div className="seat-label">
+                <div className="seat-hand left">
+                  <MeldRow
+                    melds={[
+                      { type: "pung", tiles: [21, 21, 21], concealed: true },
+                      { type: "chow", tiles: [4, 5, 6], concealed: false, claimedTile: 6 },
+                    ]}
+                    seat="left"
+                    size="hand"
+                  />
+                  <div className="hand-backs vertical">
+                    {Array.from({ length: 10 }).map((_, i) => (
+                      <TileBack key={i} side="left" />
+                    ))}
+                  </div>
+                </div>
+                <div className="meld-row">
+                  <TileFace tile={42} size="small" />
+                </div>
+              </div>
+
+              <div className="seat-left-label">
+                <div className="seat-label rotate-cw">
                   <span>Bot 3 (bot)</span>
                   <span className="muted">West · 0</span>
                 </div>
-                <div className="hand-backs vertical">
-                  {Array.from({ length: 13 }).map((_, i) => (
-                    <TileBack key={i} side="left" />
-                  ))}
-                </div>
               </div>
+
               <div className="table-center">
                 <div className="center-discards">
-                  <DiscardRow tiles={DISCARDS.slice(0, 4)} side="top" />
+                  <DiscardRow tiles={DISCARDS} side="top" />
                   <div className="center-mid">
-                    <DiscardRow tiles={DISCARDS.slice(0, 3)} side="left" />
+                    <DiscardRow tiles={DISCARDS} side="left" />
                     <div className="center-tile">
                       <span className="center-wall">Wall 42</span>
                     </div>
-                    <DiscardRow tiles={DISCARDS.slice(0, 3)} side="right" />
+                    <DiscardRow tiles={DISCARDS} side="right" />
                   </div>
                   <div className="table-actions">
                     <ActionButton src="/tiles/chow_up_0.png" alt="Chow" onClick={() => {}} />
@@ -485,28 +668,54 @@ export default function Gallery() {
                   </div>
                 </div>
               </div>
-              <div className="seat-right">
-                <div className="seat-label">
+
+              <div className="seat-right-label">
+                <div className="seat-label rotate-ccw">
                   <span>Bot 1 (bot)</span>
                   <span className="muted">South · 0</span>
                 </div>
-                <div className="hand-backs vertical">
-                  {Array.from({ length: 13 }).map((_, i) => (
-                    <TileBack key={i} side="right" />
-                  ))}
+              </div>
+
+              <div className="seat-right">
+                <div className="seat-hand right">
+                  <MeldRow
+                    melds={[
+                      { type: "pung", tiles: [30, 30, 30], concealed: true },
+                      { type: "chow", tiles: [11, 12, 13], concealed: false, claimedTile: 13 },
+                    ]}
+                    seat="right"
+                    size="hand"
+                  />
+                  <div className="hand-backs vertical">
+                    {Array.from({ length: 10 }).map((_, i) => (
+                      <TileBack key={i} side="right" />
+                    ))}
+                  </div>
+                </div>
+                <div className="meld-row">
+                  <TileFace tile={43} size="small" />
                 </div>
               </div>
+
               <div className="seat-discards">
-                <DiscardRow tiles={DISCARDS.slice(0, 5)} side="bottom" />
+                <DiscardRow tiles={DISCARDS} side="bottom" />
               </div>
+
               <div className="seat-bottom">
                 <div className="seat-label active">
                   <span>Alice</span>
                   <span className="muted">East · 12</span>
                 </div>
                 <div className="hand-row">
-                  {HAND.map((t, i) => (
-                    <TileFace key={i} tile={t} selected={i === 3} drawn={i === HAND.length - 1} drawnEdge="right" />
+                  <MeldRow
+                    melds={[
+                      { type: "pung", tiles: [34, 34, 34], concealed: true },
+                      { type: "chow", tiles: [4, 5, 6], concealed: false, claimedTile: 6 },
+                    ]}
+                    size="hand"
+                  />
+                  {HAND.slice(0, 7).map((t, i) => (
+                    <TileFace key={i} tile={t} selected={i === 3} drawn={i === 6} drawnEdge="right" />
                   ))}
                 </div>
                 <div className="meld-row">

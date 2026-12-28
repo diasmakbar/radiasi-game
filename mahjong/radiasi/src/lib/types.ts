@@ -30,6 +30,7 @@ export interface WinResult {
   total: number
   hand: Tile[]
   melds: Meld[]
+  // Omitted on a self-drawn win (Firebase rejects undefined values).
   chuckerSeat?: Seat
 }
 
