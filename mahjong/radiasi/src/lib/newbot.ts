@@ -243,6 +243,7 @@ export class Bot {
       const rest = without(hand, [tile]);
       return { tile, rest, shanten: shanten(rest, melds.length) };
     });
+    if (options.length === 0) return { tile: 0, rest: hand, shanten: 0 };
     const min = Math.min(...options.map(o => o.shanten));
     let best = options.filter(o => o.shanten === min);
     if (this.minFan > 0) {
@@ -270,6 +271,7 @@ export class Bot {
       }
       return { ...o, score };
     });
+    if (scored.length === 0) return best[0];
     return scored.reduce((a, b) => (b.score > a.score ? b : a));
   }
 

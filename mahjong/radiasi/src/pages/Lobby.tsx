@@ -3,6 +3,7 @@ import { getPlayerId, newRoomId } from "../lib/playerId"
 import { db, ref, get, set } from "../firebase"
 import { createGame } from "../lib/room"
 import type { Level } from "../lib/newbot"
+import type { MatchLength } from "../lib/types"
 import HelpModal from "../components/HelpModal"
 
 export default function Lobby() {
@@ -10,6 +11,7 @@ export default function Lobby() {
   const [roomId, setRoomId] = useState("")
   const [minFan, setMinFan] = useState(0)
   const [botLevel, setBotLevel] = useState<Level>("medium")
+  const [matchLength, setMatchLength] = useState<MatchLength>(16)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
   const [showHelp, setShowHelp] = useState(false)
@@ -25,7 +27,7 @@ export default function Lobby() {
     setError("")
     try {
       const id = newRoomId()
-      const game = createGame(id, playerId, name.trim(), minFan, botLevel)
+      const game = createGame(id, playerId, name.trim(), minFan, botLevel, matchLength)
       await set(ref(db, `games/mahjong/${id}`), game)
       history.pushState({ playerName: name.trim() }, "", `/room/${id}`)
       window.dispatchEvent(new PopStateEvent("popstate"))
@@ -106,6 +108,20 @@ export default function Lobby() {
           <option value="easy">Easy</option>
           <option value="medium">Normal</option>
           <option value="hard">Hard</option>
+        </select>
+
+        <label className="muted" htmlFor="matchlength">
+          Match length
+        </label>
+        <select
+          id="matchlength"
+          className="field"
+          value={matchLength}
+          onChange={(e) => setMatchLength(Number(e.target.value) as MatchLength)}
+        >
+          <option value={1}>1 hand</option>
+          <option value={4}>4 hands</option>
+          <option value={16}>16 hands</option>
         </select>
 
         <button className="btn" onClick={createRoom} disabled={busy}>

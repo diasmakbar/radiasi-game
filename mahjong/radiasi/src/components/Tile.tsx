@@ -114,6 +114,17 @@ export function TileBack({ side }: { side: "top" | "left" | "right" }) {
 
 export const DISCARD_PER_ROW = TUNING.discardPerRow
 
+/** Offset needed to center a vertical stack whose negative margins shrink its layout box. */
+export function verticalStackOffset(count: number, tileHeight: number, gap: number): number {
+  if (count <= 1) return 0
+  const step = tileHeight + gap
+  const layoutHeight = Math.max(0, tileHeight + (count - 1) * step)
+  const visualTop = step < 0 ? (count - 1) * step : 0
+  const visualBottom = step < 0 ? tileHeight : layoutHeight
+  const visualCenter = (visualTop + visualBottom) / 2
+  return layoutHeight / 2 - visualCenter
+}
+
 export function MeldRow({ melds, seat = "bottom", size = "small" }: { melds: Meld[]; seat?: SeatSide; size?: "small" | "hand" }) {
   if (melds.length === 0) return null
   // Left/right melds use the same tile face as their discards: side baipai,
@@ -151,7 +162,7 @@ export function MeldRow({ melds, seat = "bottom", size = "small" }: { melds: Mel
                 key={`${mi}-${ti}`}
                 tile={t}
                 size={tileSize}
-                seat={seat}
+                seat={side ? seat : "bottom"}
                 kind={tileKind}
                 rotated={isClaimed ? "cw" : undefined}
                 rotatedBody={isClaimed ? rotatedBody : undefined}
@@ -174,10 +185,15 @@ export function DiscardRow({ tiles, side }: { tiles: Tile[]; side: "top" | "bott
   // Newest row/column sits closest to the center for every seat.
   const ordered = side === "bottom" || side === "right" ? rows.slice().reverse() : rows
   const vertical = side === "left" || side === "right"
+  const gap = side === "left" ? TUNING.discardGap.left : TUNING.discardGap.right
   return (
     <div className={`discard-row ${side}`}>
       {ordered.map((row, ri) => (
-        <div key={ri} className="discard-line">
+        <div
+          key={ri}
+          className="discard-line"
+          style={vertical ? { transform: `translateY(${verticalStackOffset(row.length, TUNING.tile.sideDiscardHeight, gap)}px)` } : undefined}
+        >
           {row.map((t, i) => (
             <TileFace
               key={i}

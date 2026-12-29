@@ -526,10 +526,13 @@ export default function Gallery() {
                     </div>
                     <DiscardRow tiles={DISCARDS} side="right" />
                   </div>
-                  <div className="table-actions">
-                    <ActionButton src="/tiles/chow_up_0.png" alt="Chow" onClick={() => {}} />
-                    <ActionButton src="/tiles/pung_up_0.png" alt="Pong" onClick={() => {}} />
-                    <ActionButton src="/tiles/pass_up_0.png" alt="Pass" onClick={() => {}} />
+                  <div className="center-bottom">
+                    <div className="table-actions">
+                      <ActionButton src="/tiles/chow_up_0.png" alt="Chow" onClick={() => {}} />
+                      <ActionButton src="/tiles/pung_up_0.png" alt="Pong" onClick={() => {}} />
+                      <ActionButton src="/tiles/pass_up_0.png" alt="Pass" onClick={() => {}} />
+                    </div>
+                    <DiscardRow tiles={DISCARDS} side="bottom" />
                   </div>
                 </div>
               </div>
@@ -562,10 +565,6 @@ export default function Gallery() {
                 </div>
               </div>
 
-              <div className="seat-discards">
-                <DiscardRow tiles={DISCARDS} side="bottom" />
-              </div>
-
               <div className="seat-bottom">
                 <div className="seat-label active">
                   <span>Alice</span>
@@ -586,6 +585,83 @@ export default function Gallery() {
                 <div className="meld-row">
                   <TileFace tile={41} size="small" />
                   <TileFace tile={42} size="small" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </Item>
+        <Item name="table-screen (18 closed angang per side, labels + wall)">
+          <div className="table-screen" style={{ width: 720, minHeight: 520 }}>
+            <div className="table-bar">
+              <div>
+                <strong>Room 123456</strong>
+                <span className="muted"> · Game 1/16 · East wind</span>
+              </div>
+              <div className="table-bar-actions">
+                <button className="btn ghost">Situation</button>
+                <button className="btn ghost">Faan List</button>
+                <button className="btn ghost">Visible</button>
+                <button className="btn ghost">Help</button>
+              </div>
+            </div>
+            <div className="table-felt">
+              <div className="seat-top">
+                <div className="seat-label">
+                  <span>Bot 2 (bot)</span>
+                  <span className="muted">North · 0</span>
+                </div>
+                <div className="angang-row">
+                  {Array.from({ length: 18 }).map((_, i) => (
+                    <img key={i} className="angang-tile portrait" src="/tiles/player02_angang.png" alt="" aria-hidden="true" />
+                  ))}
+                </div>
+              </div>
+
+              <div className="seat-left">
+                <div className="seat-label rotate-cw">
+                  <span>Bot 3 (bot)</span>
+                  <span className="muted">West · 0</span>
+                </div>
+              </div>
+
+              <div className="seat-left-label">
+                <div className="angang-col">
+                  {Array.from({ length: 18 }).map((_, i) => (
+                    <img key={i} className="angang-tile landscape" src="/tiles/left_right_angang.png" alt="" aria-hidden="true" />
+                  ))}
+                </div>
+              </div>
+
+              <div className="table-center">
+                <div className="center-tile">
+                  <span className="center-wall">Wall 42</span>
+                </div>
+              </div>
+
+              <div className="seat-right-label">
+                <div className="angang-col">
+                  {Array.from({ length: 18 }).map((_, i) => (
+                    <img key={i} className="angang-tile landscape" src="/tiles/left_right_angang.png" alt="" aria-hidden="true" />
+                  ))}
+                </div>
+              </div>
+
+              <div className="seat-right">
+                <div className="seat-label rotate-ccw">
+                  <span>Bot 1 (bot)</span>
+                  <span className="muted">South · 0</span>
+                </div>
+              </div>
+
+              <div className="seat-bottom">
+                <div className="angang-row">
+                  {Array.from({ length: 18 }).map((_, i) => (
+                    <img key={i} className="angang-tile portrait" src="/tiles/player02_angang.png" alt="" aria-hidden="true" />
+                  ))}
+                </div>
+                <div className="seat-label active">
+                  <span>Alice</span>
+                  <span className="muted">East · 12</span>
                 </div>
               </div>
             </div>

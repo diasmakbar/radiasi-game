@@ -134,6 +134,33 @@ export const TUNING = {
     backHeight: 40,
   },
 
+  // Pre-game / dealing wall (angang) offset from table center (px)
+  wallOffset: {
+    topX: -10,
+    topY: -90,
+    bottomX: 20,
+    bottomY: 90,
+    leftX: -130,
+    leftY: 0,
+    rightX: 130,
+    rightY: 0,
+  },
+
+  // Wall side label ("Wall for Dice ...") rotation, size and per-side nudge (px)
+  wallLabel: {
+    rotationDeg: -30,
+    sideRotationDeg: 60,
+    fontSize: 9,
+    topX: -13,
+    topY: -30,
+    bottomX: 15,
+    bottomY: 5,
+    leftX: -15,
+    leftY: -100,
+    rightX: 20,
+    rightY: -120,
+  },
+
   // Seat label text
   seatLabel: {
     fontSize: 13,
@@ -235,6 +262,27 @@ export function applyTuning() {
   root.setProperty("--chi-panel-padding", px(t.chiPanel.padding))
   root.setProperty("--chi-panel-gap", px(t.chiPanel.gap))
   root.setProperty("--chi-back-h", px(t.chiPanel.backHeight))
+
+  root.setProperty("--wall-offset-top-x", px(t.wallOffset.topX))
+  root.setProperty("--wall-offset-top-y", px(t.wallOffset.topY))
+  root.setProperty("--wall-offset-bottom-x", px(t.wallOffset.bottomX))
+  root.setProperty("--wall-offset-bottom-y", px(t.wallOffset.bottomY))
+  root.setProperty("--wall-offset-left-x", px(t.wallOffset.leftX))
+  root.setProperty("--wall-offset-left-y", px(t.wallOffset.leftY))
+  root.setProperty("--wall-offset-right-x", px(t.wallOffset.rightX))
+  root.setProperty("--wall-offset-right-y", px(t.wallOffset.rightY))
+
+  root.setProperty("--wall-label-rot", `${t.wallLabel.rotationDeg}deg`)
+  root.setProperty("--wall-label-rot-side", `${t.wallLabel.sideRotationDeg}deg`)
+  root.setProperty("--wall-label-size", px(t.wallLabel.fontSize))
+  root.setProperty("--wall-label-top-x", px(t.wallLabel.topX))
+  root.setProperty("--wall-label-top-y", px(t.wallLabel.topY))
+  root.setProperty("--wall-label-bottom-x", px(t.wallLabel.bottomX))
+  root.setProperty("--wall-label-bottom-y", px(t.wallLabel.bottomY))
+  root.setProperty("--wall-label-left-x", px(t.wallLabel.leftX))
+  root.setProperty("--wall-label-left-y", px(t.wallLabel.leftY))
+  root.setProperty("--wall-label-right-x", px(t.wallLabel.rightX))
+  root.setProperty("--wall-label-right-y", px(t.wallLabel.rightY))
 
   root.setProperty("--seat-label-size", px(t.seatLabel.fontSize))
 }

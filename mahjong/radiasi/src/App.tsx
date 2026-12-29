@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import Lobby from "./pages/Lobby"
 import Room from "./pages/Room"
 import Gallery from "./pages/Gallery"
+import MahjongSim from "./pages/MahjongSim"
 
 export default function App() {
   const [path, setPath] = useState(location.pathname)
@@ -18,6 +19,8 @@ export default function App() {
   }
 
   if (path === "/gallery") return <Gallery />
+
+  if (path === "/dev/mahjong-sim" && import.meta.env.DEV) return <MahjongSim />
 
   return <Lobby />
 }
