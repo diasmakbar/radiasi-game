@@ -95,7 +95,7 @@ export const TUNING = {
     right: -50,
   },
 
-  // Gap between the 6-tile rows/columns of discards (px). Negative = overlap.
+  // Gap between the 12-tile rows/columns of discards (px). Negative = overlap.
   discardColumnGap: {
     top: -5,
     bottom: -5,
@@ -167,7 +167,7 @@ export const TUNING = {
   },
 
   // Discards per row before wrapping
-  discardPerRow: 6,
+  discardPerRow: 12,
 }
 
 export function applyTuning() {

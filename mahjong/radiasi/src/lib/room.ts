@@ -48,6 +48,7 @@ export function normalizeGame(raw: GameState): GameState {
     kickVotes: raw.kickVotes ?? {},
     roundScores: raw.roundScores ?? {},
     handHistory: raw.handHistory ?? [],
+    discardLog: raw.discardLog ?? [],
     minFan: raw.minFan ?? 0,
     botLevel: raw.botLevel ?? "medium",
     winResult: raw.winResult
@@ -285,6 +286,7 @@ export function createGame(
     ready: {},
     players,
     lastDiscard: null,
+    discardLog: [],
     pendingClaim: null,
     lastEvent: "",
     createdAt: Date.now(),
@@ -449,6 +451,7 @@ export function beginDice(game: GameState, opts?: StartHandOptions): GameState {
     dealSeatIndex: 0,
     turnSeat: state.dealerSeat,
     lastDiscard: null,
+    discardLog: [],
     pendingClaim: null,
     winResult: null,
     ready: {},
@@ -649,6 +652,7 @@ export function discardTile(game: GameState, playerId: string, tile: Tile): Game
     players,
     turnSeat: next,
     lastDiscard: { tile, fromSeat: p.seat },
+    discardLog: [...(game.discardLog ?? []), { tile, seat: p.seat }],
     pendingClaim: null,
     lastEvent: `${p.name} discarded ${tile}`,
     updatedAt: Date.now(),
@@ -823,10 +827,15 @@ export function declareWin(game: GameState, playerId: string, selfDrawn: boolean
       players[chucker.id] = { ...chucker, discards }
     }
   }
+  const discardLog = (game.discardLog ?? []).slice()
+  if (!selfDrawn && winningTile !== undefined) {
+    const logIdx = discardLog.map((d) => d.tile).lastIndexOf(winningTile)
+    if (logIdx >= 0) discardLog.splice(logIdx, 1)
+  }
   const deltas: Record<string, number> = {}
   for (const q of Object.values(players)) deltas[q.id] = q.score - (before[q.id] ?? 0)
   const recorded = recordHand(
-    { ...game, players },
+    { ...game, players, discardLog },
     playerId,
     selfDrawn,
     result.fans.map((f) => ({ name: f.name, value: f.value })),
@@ -938,6 +947,7 @@ export function nextGame(game: GameState): GameState {
     dice,
     ready: {},
     lastDiscard: null,
+    discardLog: [],
     pendingClaim: null,
     winResult: null,
     lastEvent: `Ready for hand ${nextHand + 1}`,

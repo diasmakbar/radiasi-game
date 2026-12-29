@@ -111,6 +111,7 @@ export interface GameState {
   ready: Record<string, boolean>
   players: Record<string, PlayerState>
   lastDiscard: { tile: Tile; fromSeat: Seat } | null
+  discardLog: { tile: Tile; seat: Seat }[]
   pendingClaim: PendingClaim | null
   lastEvent: string
   createdAt: number

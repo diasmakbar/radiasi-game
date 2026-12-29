@@ -134,10 +134,10 @@ export default function Gallery() {
       </Section>
 
       <Section title="Discard rows">
-        <Item name="discard-row top (wraps at 6)">
+        <Item name="discard-row top (wraps at 12)">
           <DiscardRow tiles={DISCARDS} side="top" />
         </Item>
-        <Item name="discard-row bottom (wraps at 6)">
+        <Item name="discard-row bottom (wraps at 12)">
           <DiscardRow tiles={DISCARDS} side="bottom" />
         </Item>
         <Item name="discard-row left (pre-rotated)">

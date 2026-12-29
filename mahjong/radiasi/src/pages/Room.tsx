@@ -1,30 +1,11 @@
-import { useEffect, useMemo, useState } from "react"
-import { db, ref, onValue, update } from "../firebase"
-import { getPlayerId } from "../lib/playerId"
-import type { GameState, PlayerState } from "../lib/types"
-import type { Tile } from "../lib/tiles"
+import { useEffect, useState } from "react"
+import type { ClaimOption, PlayerState } from "../lib/types"
 import { tileName, sortTiles } from "../lib/tiles"
 import { getWaits, isWinningHand } from "../lib/hand"
 import { scoreHand, FAN_NAMES, FAN_VALUES } from "../lib/scoring"
 import { FAN_EXAMPLES } from "../lib/fanExamples"
-import {
-  discardTile,
-  drawTile,
-  applyClaim,
-  botTurn,
-  botClaim,
-  nextGame,
-  voteKick,
-  joinGame,
-  declareWin,
-  normalizeGame,
-  winContext,
-  autoDraw,
-  maxHandSize,
-  setReady,
-  finishDice,
-  stepDeal,
-} from "../lib/room"
+import { winContext, maxHandSize } from "../lib/room"
+import { useRoomGame } from "../lib/useRoomGame"
 import HelpModal from "../components/HelpModal"
 import { PreGameTable, WallSideStacks } from "../components/PreGameTable"
 import { TABLE_VISUAL } from "../lib/tableVisual"
@@ -32,8 +13,25 @@ import { TileFace, TileBack, DiscardRow, ActionButton, MeldRow, verticalStackOff
 import { TUNING } from "../tuning"
 
 export default function Room({ roomId }: { roomId: string }) {
-  const [game, setGame] = useState<GameState | null>(null)
-  const [error, setError] = useState("")
+  const {
+    game,
+    error,
+    playerId,
+    me,
+    mySeat,
+    myTurn,
+    seats,
+    onReady,
+    onDiceDone,
+    onDealStep,
+    discardAt,
+    onClaim: claimOption,
+    onPass: passTurn,
+    onDraw,
+    onSelfDrawWin,
+    onNextGame,
+    onKick,
+  } = useRoomGame(roomId, "/")
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [chiSelect, setChiSelect] = useState(false)
   const [resultTab, setResultTab] = useState<string>("total")
@@ -44,109 +42,32 @@ export default function Room({ roomId }: { roomId: string }) {
   const [showFaanList, setShowFaanList] = useState(false)
   const [showVisible, setShowVisible] = useState(false)
 
-  const playerName = (history.state as { playerName?: string } | null)?.playerName || "Player"
-  const playerId = getPlayerId(playerName)
-
-  useEffect(() => {
-    const off = onValue(ref(db, `games/mahjong/${roomId}`), (snap) => {
-      const val = snap.val() as GameState | null
-      if (!val) {
-        setError("Room not found.")
-        return
-      }
-      setGame(normalizeGame(val))
-    })
-    return () => off()
-  }, [roomId])
-
-  useEffect(() => {
-    if (!game || game.status !== "waiting") return
-    if (game.players[playerId]) return
-    const next = joinGame(game, playerId, playerName)
-    if (next !== game) update(ref(db, `games/mahjong/${roomId}`), next)
-  }, [game?.status, game?.players, playerId, playerName, roomId])
-
-  const me = game?.players[playerId]
-  const mySeat = me?.seat ?? 0
-  const myTurn = game?.status === "playing" && game.turnSeat === mySeat && !game.pendingClaim
-
-  const seats = useMemo(() => {
-    if (!game) return []
-    return [0, 1, 2, 3].map((s) => Object.values(game.players).find((p) => p.seat === s) ?? null)
-  }, [game])
-
   const bySeat = (seat: number): PlayerState | null => seats[seat] ?? null
   const bottom = bySeat(mySeat)
   const right = bySeat((mySeat + 1) % 4)
   const top = bySeat((mySeat + 2) % 4)
   const left = bySeat((mySeat + 3) % 4)
 
-  async function commit(next: GameState) {
-    await update(ref(db, `games/mahjong/${roomId}`), next)
-  }
-
-  async function onReady() {
-    if (!game) return
-    await commit(setReady(game, playerId, true))
-  }
-
-  async function onDiceDone() {
-    if (!game) return
-    await commit(finishDice(game))
-  }
-
-  async function onDealStep() {
-    if (!game) return
-    await commit(stepDeal(game))
-  }
-
   async function onDiscard() {
-    if (!game || !me || selectedIndex === null) return
-    const tile = myHand[selectedIndex]
-    if (tile === undefined) return
-    const next = discardTile(game, playerId, tile)
+    if (selectedIndex === null) return
     setSelectedIndex(null)
-    await commit(next)
+    await discardAt(selectedIndex)
   }
 
   async function onDiscardIndex(i: number) {
-    if (!game || !me || !myTurn) return
-    const tile = myHand[i]
-    if (tile === undefined) return
+    if (!myTurn) return
     setSelectedIndex(null)
-    await commit(discardTile(game, playerId, tile))
+    await discardAt(i)
   }
 
-  async function onClaim(option: { type: "chow" | "pung" | "kong" | "hu"; tiles: Tile[] }) {
-    if (!game) return
+  async function onClaim(option: ClaimOption) {
     setChiSelect(false)
-    await commit(applyClaim(game, playerId, option))
+    await claimOption(option)
   }
 
   async function onPass() {
-    if (!game) return
     setChiSelect(false)
-    await commit(autoDraw({ ...game, pendingClaim: null }))
-  }
-
-  async function onDraw() {
-    if (!game || !me) return
-    await commit(drawTile(game, playerId))
-  }
-
-  async function onSelfDrawWin() {
-    if (!game) return
-    await commit(declareWin(game, playerId, true))
-  }
-
-  async function onNextGame() {
-    if (!game) return
-    await commit(nextGame(game))
-  }
-
-  async function onKick(targetId: string) {
-    if (!game) return
-    await commit(voteKick(game, playerId, targetId))
+    await passTurn()
   }
 
   useEffect(() => {
@@ -169,30 +90,6 @@ export default function Room({ roomId }: { roomId: string }) {
     const t = setTimeout(() => setSorting(false), 500)
     return () => clearTimeout(t)
   }, [game?.handInMatch, game?.status])
-
-  useEffect(() => {
-    if (!game || game.phase !== "deal") return
-    if (game.dealStep >= 5) return
-    const t = setTimeout(() => commit(stepDeal(game)), 500)
-    return () => clearTimeout(t)
-  }, [game?.phase, game?.dealStep, game?.dealSeatIndex])
-
-  useEffect(() => {
-    if (!game || game.status !== "playing" || game.phase !== "playing") return
-    if (game.pendingClaim) {
-      const p = game.players[game.pendingClaim.playerId]
-      if (p?.isBot) {
-        const t = setTimeout(() => commit(botClaim(game)), 500)
-        return () => clearTimeout(t)
-      }
-      return
-    }
-    const current = Object.values(game.players).find((p) => p.seat === game.turnSeat)
-    if (current?.isBot) {
-      const t = setTimeout(() => commit(botTurn(game)), 600)
-      return () => clearTimeout(t)
-    }
-  }, [game?.turnSeat, game?.pendingClaim, game?.status, game?.phase])
 
   if (error) {
     return (
