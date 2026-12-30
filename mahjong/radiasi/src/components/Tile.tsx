@@ -103,8 +103,9 @@ export function ActionButton({ src, alt, onClick }: { src: string; alt: string; 
   )
 }
 
-export function TileBack({ side }: { side: "top" | "left" | "right" }) {
-  const src = side === "top" ? "/tiles/duimian_hand.png" : side === "left" ? "/tiles/left_hand.png" : "/tiles/right_hand.png"
+export function TileBack({ side, src: srcOverride }: { side: "top" | "left" | "right"; src?: string }) {
+  const src =
+    srcOverride ?? (side === "top" ? "/tiles/duimian_hand.png" : side === "left" ? "/tiles/left_hand.png" : "/tiles/right_hand.png")
   return (
     <span className={`tile-back ${side}`}>
       <img src={src} alt="" aria-hidden="true" />

@@ -102,6 +102,7 @@ export function PreGameTable({
   onDiceDone,
   onDealStep,
   showIndex = false,
+  stackReady = false,
 }: {
   game: GameState
   me: PlayerState | undefined
@@ -109,6 +110,7 @@ export function PreGameTable({
   onDiceDone: () => void
   onDealStep: () => void
   showIndex?: boolean
+  stackReady?: boolean
 }) {
   const config = cloneTableVisual(TABLE_VISUAL)
   const mySeat = me?.seat ?? 0
@@ -238,7 +240,18 @@ export function PreGameTable({
               ) : game.phase === "dice" ? (
                 <span>Rolling...</span>
               ) : (
-                <span>Ready {readyCount}/{humans.length}</span>
+                <>
+                  <span>Ready {readyCount}/{humans.length}</span>
+                  {stackReady && (
+                    <button
+                      className="btn ready-btn"
+                      onClick={onReady}
+                      disabled={!me || !me.connected || game.ready[me.id]}
+                    >
+                      Ready
+                    </button>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -262,7 +275,7 @@ export function PreGameTable({
         </div>
 
         <div className="seat-bottom">
-          {(game.phase === "ready" || game.phase === "lobby") && (
+          {(game.phase === "ready" || game.phase === "lobby") && !stackReady && (
             <button
               className="btn ready-btn"
               onClick={onReady}

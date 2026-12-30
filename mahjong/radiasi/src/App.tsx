@@ -57,14 +57,12 @@ export default function App() {
   }, [path])
 
   useEffect(() => {
-    if (!path.startsWith("/mobile")) return
+    if (!path.startsWith("/mobile/room/")) return
     const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
     orientation.lock?.("landscape").catch(() => {})
   }, [path])
 
-  const isMobileRoute = path.startsWith("/mobile")
-
-  if (isMobileRoute && portrait) {
+  if (path.startsWith("/mobile/room/") && portrait) {
     return (
       <div className="mobile-portrait-gate" role="alert">
         <h2>Please rotate your phone</h2>

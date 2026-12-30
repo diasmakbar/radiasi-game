@@ -1,19 +1,27 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import type { CSSProperties } from "react"
 import type { ClaimOption, PlayerState, Seat } from "../lib/types"
 import { tileName, sortTiles } from "../lib/tiles"
 import { getWaits, isWinningHand } from "../lib/hand"
-import { scoreHand } from "../lib/scoring"
+import { scoreHand, FAN_NAMES, FAN_VALUES } from "../lib/scoring"
+import { FAN_EXAMPLES } from "../lib/fanExamples"
 import { winContext, maxHandSize } from "../lib/room"
 import { useRoomGame } from "../lib/useRoomGame"
 import { PreGameTable } from "../components/PreGameTable"
-import { TileFace, ActionButton, MeldRow } from "../components/Tile"
+import HelpModal from "../components/HelpModal"
+import { TileFace, TileBack, ActionButton, MeldRow } from "../components/Tile"
 import "../mobile.css"
 
 const SEAT_COLOR = ["#e05a4f", "#3f8fd6", "#e0a93f", "#4fae6a"]
 const SEAT_SYMBOL = ["E", "S", "W", "N"]
+const WIND_NAMES = ["East", "South", "West", "North"]
 
 function seatWindIndex(seat: Seat, dealerSeat: Seat): number {
   return (seat - dealerSeat + 4) % 4
+}
+
+function windLabel(seat: Seat, dealerSeat: Seat): string {
+  return WIND_NAMES[seatWindIndex(seat, dealerSeat)]
 }
 
 export default function MobileRoom({ roomId }: { roomId: string }) {
@@ -21,6 +29,7 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
     game,
     error,
     me,
+    mySeat,
     myTurn,
     seats,
     onReady,
@@ -37,6 +46,58 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
   const [chiSelect, setChiSelect] = useState(false)
   const [resultTab, setResultTab] = useState<string>("total")
   const [dismissedEnd, setDismissedEnd] = useState(false)
+  const [expanded, setExpanded] = useState(false)
+  const [fullscreen, setFullscreen] = useState(false)
+  const [showHelp, setShowHelp] = useState(false)
+  const [showFaanList, setShowFaanList] = useState(false)
+  const [showScoring, setShowScoring] = useState(false)
+  const [sideScale, setSideScale] = useState(1)
+  const discardGuard = useRef(0)
+
+  useEffect(() => {
+    const onFs = () => setFullscreen(!!document.fullscreenElement)
+    document.addEventListener("fullscreenchange", onFs)
+    return () => document.removeEventListener("fullscreenchange", onFs)
+  }, [])
+
+  useEffect(() => {
+    const onResize = () => setSideScale(Math.max(0.55, Math.min(1, (window.innerHeight - 200) / 160)))
+    onResize()
+    window.addEventListener("resize", onResize)
+    window.addEventListener("orientationchange", onResize)
+    return () => {
+      window.removeEventListener("resize", onResize)
+      window.removeEventListener("orientationchange", onResize)
+    }
+  }, [])
+
+  async function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => {})
+      return
+    }
+    if (document.documentElement.requestFullscreen) {
+      try {
+        await document.documentElement.requestFullscreen()
+        return
+      } catch {
+        // fall through to in-app expanded layout
+      }
+    }
+    setExpanded((v) => !v)
+  }
+
+  const fsButton = (
+    <button
+      type="button"
+      className="mobile-fs-btn"
+      onClick={toggleFullscreen}
+      aria-label={fullscreen || expanded ? "Exit fullscreen" : "Enter fullscreen"}
+      title={fullscreen || expanded ? "Exit fullscreen" : "Enter fullscreen"}
+    >
+      {fullscreen || expanded ? "✕" : "⛶"}
+    </button>
+  )
 
   useEffect(() => {
     setChiSelect(false)
@@ -78,13 +139,15 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
 
   if (game.status === "waiting" || game.phase === "dice" || game.phase === "deal") {
     return (
-      <div className="mobile-shell">
+      <div className={`mobile-shell${expanded ? " expanded" : ""}`}>
+        {fsButton}
         <PreGameTable
           game={game}
           me={me}
           onReady={onReady}
           onDiceDone={onDiceDone}
           onDealStep={onDealStep}
+          stackReady
         />
       </div>
     )
@@ -106,12 +169,16 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
 
   async function onDiscard() {
     if (selectedIndex === null) return
+    if (Date.now() - discardGuard.current < 400) return
+    discardGuard.current = Date.now()
     setSelectedIndex(null)
     await discardAt(selectedIndex)
   }
 
   async function onDiscardIndex(i: number) {
     if (!myTurn) return
+    if (Date.now() - discardGuard.current < 400) return
+    discardGuard.current = Date.now()
     setSelectedIndex(null)
     await discardAt(i)
   }
@@ -131,41 +198,92 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
     return p ? `${p.name}${p.isBot ? " (bot)" : ""}` : `Seat ${seat + 1}`
   }
 
+  const seatLabelEl = (p: PlayerState, active: boolean, vertical: boolean, side?: "left" | "right") => (
+    <div className={`mobile-seat${active ? " active" : ""}${vertical && side ? ` rotate-${side}` : ""}`}>
+      <span className="mobile-seat-dot" style={{ background: SEAT_COLOR[seatWindIndex(p.seat, game.dealerSeat)] }} />
+      <span className="mobile-seat-name">{p.name}{p.isBot ? " (bot)" : ""}</span>
+      <span className="mobile-seat-wind">
+        {windLabel(p.seat, game.dealerSeat)}
+        {p.seat === game.dealerSeat ? " · Dealer" : ""}
+      </span>
+      <span className="muted">{p.score}</span>
+    </div>
+  )
+
+  const bySeat = (seat: number) => seats[seat] as PlayerState | null
+  const bottom = bySeat(mySeat)
+  const top = bySeat((mySeat + 2) % 4)
+  const left = bySeat((mySeat + 3) % 4)
+  const right = bySeat((mySeat + 1) % 4)
+  const opponents: { p: PlayerState | null; side: "top" | "left" | "right" }[] = [
+    { p: left, side: "left" },
+    { p: top, side: "top" },
+    { p: right, side: "right" },
+  ]
+
   return (
-    <div className="mobile-shell">
+    <div className={`mobile-shell${expanded ? " expanded" : ""}`} style={{ "--side-seat-scale": sideScale } as CSSProperties}>
+      {fsButton}
       <div className="mobile-bar">
         <div>
           <strong>Room {roomId}</strong>
           <span className="muted"> · Hand {game.handInMatch + 1}/{game.matchLength} · {windName} wind</span>
         </div>
         <div className="mobile-bar-actions">
-          <button className="btn ghost" onClick={() => (location.href = "/mobile")}>
-            Lobby
+          <button className="btn ghost" onClick={() => setShowScoring(true)}>
+            Scoring
+          </button>
+          <button className="btn ghost" onClick={() => setShowFaanList(true)}>
+            Faan List
+          </button>
+          <button className="btn ghost" onClick={() => setShowHelp(true)}>
+            Help
           </button>
         </div>
       </div>
 
       <div className="mobile-table">
-        <div className="mobile-seats">
-          {[0, 1, 2, 3].map((s) => {
-            const p = seats[s] as PlayerState | null
+        <div className="mobile-opponents">
+          {opponents.map(({ p, side }) => {
             if (!p) return null
             const active = game.turnSeat === p.seat
+            const vertical = side === "left" || side === "right"
+            const handTiles = p.hand.map((_, i) => (
+              <TileBack key={i} side={side} src={side === "top" ? undefined : "/tiles/left_right_angang.png"} />
+            ))
+            const handEl = (
+              <div className={`mobile-op-hand${vertical ? " vertical" : ""}`}>
+                {side === "right" ? handTiles.slice().reverse() : handTiles}
+              </div>
+            )
+            const meldsEl = p.melds.length > 0 ? <MeldRow melds={p.melds} size="small" /> : null
+            const flowerEl =
+              p.flowers.length > 0 ? (
+                <span className={`mobile-flower-count${vertical ? ` rotate-${side}` : ""}`}>
+                  <TileFace tile={p.flowers[0]} size="small" flower />
+                  <span>x{p.flowers.length}</span>
+                </span>
+              ) : null
             return (
-              <div key={p.id} className={`mobile-seat${active ? " active" : ""}`}>
-                <span className="mobile-seat-dot" style={{ background: SEAT_COLOR[seatWindIndex(p.seat, game.dealerSeat)] }} />
-                <span className="mobile-seat-name">{seatLabel(p.seat)}</span>
-                <span className="muted">{p.score}</span>
-                {p.seat === game.dealerSeat && <span className="mobile-dealer">庄</span>}
+              <div key={p.id} className={`mobile-opponent ${side}`}>
+                <div className={`mobile-side-inner${vertical ? " vertical" : ""}`}>
+                  <div className={`mobile-op-tiles${vertical ? " vertical" : ""}`}>
+                    {vertical && side === "left" ? meldsEl : null}
+                    {vertical && side === "right" ? flowerEl : null}
+                    {handEl}
+                    {vertical && side === "left" ? flowerEl : null}
+                    {vertical && side === "right" ? meldsEl : null}
+                    {!vertical ? meldsEl : null}
+                    {!vertical ? flowerEl : null}
+                  </div>
+                  {seatLabelEl(p, active, vertical, vertical ? side : undefined)}
+                </div>
               </div>
             )
           })}
         </div>
 
         <div className="mobile-center">
-          <div className="mobile-wall">
-            <span>Wall {game.wall.length}</span>
-          </div>
           <div className="mobile-discards">
             {discardLog.map((d, i) => {
               const color = SEAT_COLOR[seatWindIndex(d.seat, game.dealerSeat)]
@@ -178,6 +296,9 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
                 </span>
               )
             })}
+          </div>
+          <div className="mobile-wall">
+            <span>Wall {game.wall.length}</span>
           </div>
         </div>
 
@@ -238,28 +359,30 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
         </div>
 
         <div className="mobile-hand">
-          <MeldRow melds={myMelds} size="hand" />
-          <div className="mobile-hand-group">
-            {myHand.map((t, i) => (
-              <TileFace
-                key={`${t}-${i}`}
-                tile={t}
-                selected={selectedIndex === i}
-                drawn={i === drawnIndex}
-                drawnEdge={i === drawnIndex ? (i === 0 ? "left" : i === myHand.length - 1 ? "right" : "both") : undefined}
-                onClick={() => setSelectedIndex(selectedIndex === i ? null : i)}
-                onDoubleClick={() => onDiscardIndex(i)}
-                disabled={!myTurn}
-              />
-            ))}
-          </div>
-          {myFlowers.length > 0 && (
-            <div className="mobile-flowers">
-              {myFlowers.map((t, i) => (
-                <TileFace key={i} tile={t} size="small" flower />
+          {bottom && seatLabelEl(bottom, game.turnSeat === bottom.seat, false)}
+          <div className="mobile-hand-row">
+            <MeldRow melds={myMelds} size="hand" />
+            <div className="mobile-hand-group">
+              {myHand.map((t, i) => (
+                <TileFace
+                  key={`${t}-${i}`}
+                  tile={t}
+                  selected={selectedIndex === i}
+                  drawn={i === drawnIndex}
+                  drawnEdge={i === drawnIndex ? (i === 0 ? "left" : i === myHand.length - 1 ? "right" : "both") : undefined}
+                  onClick={() => setSelectedIndex(selectedIndex === i ? null : i)}
+                  onDoubleClick={() => onDiscardIndex(i)}
+                  disabled={!myTurn}
+                />
               ))}
             </div>
-          )}
+            {myFlowers.length > 0 && (
+              <span className="mobile-flower-count">
+                <TileFace tile={myFlowers[0]} size="small" flower />
+                <span>x{myFlowers.length}</span>
+              </span>
+            )}
+          </div>
         </div>
 
         {waits.length > 0 && (
@@ -372,6 +495,73 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
           </div>
         </div>
       )}
+
+      {showScoring && (
+        <div className="modal-backdrop" onClick={() => setShowScoring(false)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="m-score-title" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowScoring(false)} aria-label="Close">
+              ×
+            </button>
+            <h2 id="m-score-title">Scoring</h2>
+            <ul className="fan-list">
+              {Object.values(game.players)
+                .sort((a, b) => b.score - a.score)
+                .map((p) => (
+                  <li key={p.id} className={game.winResult?.winnerId === p.id ? "winner" : ""}>
+                    <span>{p.name}</span>
+                    <span>{p.score}</span>
+                  </li>
+                ))}
+            </ul>
+            {game.handHistory.length > 0 && (
+              <>
+                <h3>Hand history</h3>
+                <ul className="fan-list">
+                  {game.handHistory.map((rec) => {
+                    const winner = rec.winnerId ? game.players[rec.winnerId] : null
+                    return (
+                      <li key={rec.handInMatch}>
+                        <span>
+                          Hand {rec.handInMatch + 1} · {winner ? `${winner.name} wins` : "Draw"}
+                        </span>
+                        <span>{rec.total} fan</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {showFaanList && (
+        <div className="modal-backdrop" onClick={() => setShowFaanList(false)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="m-faan-title" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setShowFaanList(false)} aria-label="Close">
+              ×
+            </button>
+            <h2 id="m-faan-title">Faan List</h2>
+            <ul className="faan-list">
+              {FAN_NAMES.map((name, id) => (
+                <li key={id} className="faan-item">
+                  <div className="faan-head">
+                    <span className="faan-name">{name}</span>
+                    <span className="faan-value">{FAN_VALUES[id] ?? 0}</span>
+                  </div>
+                  <div className="meld-row">
+                    {(FAN_EXAMPLES[id] ?? []).map((t, i) => (
+                      <TileFace key={i} tile={t} size="small" />
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      <HelpModal open={showHelp} onClose={() => setShowHelp(false)} />
     </div>
   )
 }

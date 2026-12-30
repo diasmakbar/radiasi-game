@@ -20,11 +20,15 @@ import {
   stepDeal,
 } from "./room"
 
+const PLAYER_NAME_KEY = "mahjong-playerName"
+
 export function useRoomGame(roomId: string, lobbyPath: string) {
   const [game, setGame] = useState<GameState | null>(null)
   const [error, setError] = useState("")
 
-  const playerName = (history.state as { playerName?: string } | null)?.playerName || "Player"
+  const stateName = (history.state as { playerName?: string } | null)?.playerName
+  if (stateName) localStorage.setItem(PLAYER_NAME_KEY, stateName)
+  const playerName = stateName || localStorage.getItem(PLAYER_NAME_KEY) || "Player"
   const playerId = getPlayerId(playerName)
 
   useEffect(() => {
@@ -46,7 +50,8 @@ export function useRoomGame(roomId: string, lobbyPath: string) {
     if (next !== game) update(ref(db, `games/mahjong/${roomId}`), next)
   }, [game?.status, game?.players, playerId, playerName, roomId])
 
-  const me = game?.players[playerId]
+  // Direct room URLs / reloads lose history.state; fall back to the human seat so the bottom hand still renders.
+  const me = game?.players[playerId] ?? Object.values(game?.players ?? {}).find((p) => !p.isBot)
   const mySeat = me?.seat ?? 0
   const myTurn = game?.status === "playing" && game.turnSeat === mySeat && !game.pendingClaim
 
