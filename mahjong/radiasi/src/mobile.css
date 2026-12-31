@@ -149,10 +149,12 @@ textarea {
   display: grid;
   grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
   grid-template-rows: auto minmax(0, 1fr) auto auto;
-  /* The top seat owns the full top row so its wide hand row cannot be clipped
-     by the side tracks; left/right seat columns own rows 2-3. */
+  /* Left/right tracks span from below the top bar (row 1) down to the top edge
+     of the bottom hand area (row 4). The middle field spans the center and
+     actions rows (rows 2-3) so its height runs between the top label and the
+     bottom label; the actions row overlays its lower edge. */
   grid-template-areas:
-    "top top top"
+    "left top right"
     "left center right"
     "left actions right"
     "hand hand hand";
@@ -181,7 +183,8 @@ textarea {
 }
 
 .mobile-opponent.top {
-  grid-area: top;
+  grid-column: 1 / -1;
+  grid-row: 1;
   align-self: start;
   justify-self: center;
   width: 100%;
@@ -258,6 +261,18 @@ textarea {
   overflow: visible;
 }
 
+/* Revealed top hand: scale the small tiles and add an optional extra glyph
+   rotation/offset on top of the consistent 180deg tile rotation. */
+.mobile-opponent.top .mobile-op-hand .tile-face {
+  width: calc(clamp(14px, 2.4vw, 20px) * var(--mobile-revealed-top-scale, 1));
+  height: calc(clamp(22px, 3.8vw, 31px) * var(--mobile-revealed-top-scale, 1));
+}
+
+.mobile-opponent.top .mobile-op-hand .tile-face.rot-180 .tile-glyph {
+  transform: translateY(var(--glyph-offset-small, 0%)) rotate(var(--mobile-revealed-top-glyph-rotate, 0deg))
+    translate(var(--mobile-revealed-top-glyph-x, 0px), var(--mobile-revealed-top-glyph-y, 0px));
+}
+
 .mobile-opponent.left .mobile-side-inner {
   flex-direction: row;
   align-items: center;
@@ -320,6 +335,20 @@ textarea {
   align-items: center;
 }
 
+/* Vertical side hand track: melds sit at the top (rotated frame), tiles in
+   the middle, and the flower badge stays at the bottom. Tile gaps are tuned
+   separately for active gameplay and revealed end-of-round hands. */
+.mobile-op-tiles.column {
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--mobile-side-tile-gap, 0px);
+}
+
+.mobile-op-tiles.column.revealed {
+  gap: var(--mobile-side-revealed-tile-gap, var(--mobile-side-tile-gap, 0px));
+}
+
 .mobile-seat.vertical-seat {
   /* Layout the label as a vertical-rl column (the same box/height as a
      rotated 90deg label) so its rotation bounding box never consumes the
@@ -335,6 +364,15 @@ textarea {
   overflow: visible;
   box-sizing: border-box;
   line-height: 1.2;
+  font-size: 12px;
+  padding: 4px 8px;
+  margin: 6px 0;
+}
+
+.mobile-seat.vertical-seat .mobile-seat-name,
+.mobile-seat.vertical-seat .mobile-seat-wind,
+.mobile-seat.vertical-seat > .muted {
+  margin: 2px 0;
 }
 
 .mobile-seat.vertical-seat .mobile-seat-name,
@@ -447,7 +485,7 @@ textarea {
 /* Compact bottom-style flower badge: one representative tile + optional xN.
    Top keeps it in the tile row; left/right are the last child of the vertical
    hand column, so they sit at the bottom of the seat's track. They rotate
-   90deg clockwise (see the offset rules below). */
+   90deg counter-clockwise (see the offset rules below). */
 .mobile-op-hand.vertical > .mobile-flower-badge {
   margin: var(--flower-side-badge-gap, 2px) 0 0;
 }
@@ -491,7 +529,7 @@ textarea {
         var(--flower-side-left-offset-y, 0px) +
         var(--mobile-left-flower-offset-y, 0px)
     )
-  ) rotate(var(--flower-side-rotate, 90deg));
+  ) rotate(var(--flower-side-rotate, -90deg));
   transform-origin: center;
 }
 
@@ -507,7 +545,7 @@ textarea {
         var(--flower-side-right-offset-y, 0px) +
         var(--mobile-right-flower-offset-y, 0px)
     )
-  ) rotate(var(--flower-side-rotate, 90deg));
+  ) rotate(var(--flower-side-rotate, -90deg));
   transform-origin: center;
 }
 
@@ -570,7 +608,9 @@ textarea {
 /* Middle field = the center row: 25% scaled in-game wall on the left,
    75% discard area on the right. */
 .mobile-center {
-  grid-area: center;
+  /* Rows 2-3, middle column: spans the actions row so the middle field runs
+     between the top label and the bottom label while actions overlay it. */
+  grid-area: 2 / 2 / 4 / 3;
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
@@ -638,46 +678,44 @@ textarea {
   position: relative;
   z-index: 1;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-content: center;
-  gap: 1px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  overflow: visible;
   min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 0;
+}
+
+/* Wrapping rows of 15 discards (1-15, 16-30, ...); tiles shrink to the
+   column width so a full row never overflows the 75% discard area. */
+.mobile-discard-row {
+  display: grid;
+  grid-template-columns: repeat(15, minmax(0, 1fr));
+  gap: 1px;
+  width: 100%;
+  max-width: 100%;
+  justify-items: stretch;
 }
 
 .mobile-discard {
   position: relative;
-  display: inline-block;
-  line-height: 0;
-  margin: 0 -3px;
-}
-
-/* The log is capped at 12 tiles in MobileRoom; these compact sizes keep the
-   strip on one or two rows instead of stretching the center column. */
-.mobile-discard .tile-face.discard {
-  width: 24px;
-  height: 38px;
-}
-
-.mobile-discard-more {
-  display: inline-flex;
-  align-items: center;
+  display: flex;
   justify-content: center;
-  align-self: center;
-  flex: 0 0 auto;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
-  margin-left: 4px;
-  border-radius: 999px;
-  background: rgba(12, 26, 18, 0.78);
-  color: #f3efe2;
-  font-size: 11px;
-  line-height: 1;
+  min-width: 0;
+  line-height: 0;
+}
+
+.mobile-discard .tile-face.discard {
+  /* 0.75× the previous discard tile size, keeping the 24/38 aspect. */
+  width: calc(min(24px, 100%) * 0.75);
+  height: auto;
+  aspect-ratio: 24 / 38;
+  max-width: calc(24px * 0.75);
 }
 
 .mobile-discard-badge {
@@ -696,7 +734,10 @@ textarea {
 }
 
 .mobile-actions {
-  grid-area: actions;
+  /* Row 3, middle column: sits directly above the bottom seat label and is
+     horizontally centered. Overlaps the bottom of the middle field. */
+  grid-area: 3 / 2 / 4 / 3;
+  align-self: end;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -711,13 +752,44 @@ textarea {
   z-index: 5;
 }
 
+.mobile-actions.is-ready {
+  min-height: 0;
+  padding: 2px 0;
+}
+
 .mobile-actions > * {
   flex: 0 0 auto;
 }
 
+/* Post-round controls shown after the end-of-round modal is dismissed. */
+.mobile-ready-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Higher specificity than .mobile-actions .btn (which comes later and would
+   otherwise override min-height/height/padding on these buttons). */
+.mobile-actions .mobile-ready-row .btn {
+  width: auto;
+  min-height: 25px;
+  height: 25px;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: #fff;
+  line-height: 1;
+}
+
+.mobile-actions .mobile-ready-row .btn.ghost {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
 .mobile-actions .action-btn {
   width: clamp(52px, 10vw, 68px);
-  height: clamp(48px, 9vw, 56px);
+  height: clamp(12px, 2vw, 14px);
   flex: 0 0 auto;
 }
 

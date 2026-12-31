@@ -150,10 +150,10 @@ export const TUNING = {
     // Horizontal margin around the top seat's compact flower badge so it does
     // not sit flush against the hand/meld row.
     topGap: 8,
-    // Side-seat (left/right) flower badge rotation in degrees clockwise. Both
-    // sides share the same 90deg CW orientation, anchored at the bottom of the
-    // seat's vertical hand column.
-    rotateDeg: 90,
+    // Side-seat (left/right) flower badge rotation in degrees counter-clockwise
+    // (negative = CCW). Both sides share the same orientation, anchored at the
+    // bottom of the seat's vertical hand column.
+    rotateDeg: -90,
   },
 
   // Mobile bottom-seat hand scale relative to the compact mobile base tile
@@ -177,17 +177,33 @@ export const TUNING = {
     left: {
       handSize: 1.25,
       handMargin: 0,
-      handLabelGap: 30,
+      handLabelGap: 5,
       flowerOffsetX: 0,
       flowerOffsetY: 0,
     },
     right: {
       handSize: 1.25,
       handMargin: 0,
-      handLabelGap: 0,
+      handLabelGap: 5,
       flowerOffsetX: 0,
       flowerOffsetY: 0,
     },
+  },
+
+  // Revealed top-seat hand at end of round: tile scale plus an extra glyph
+  // rotation/offset applied on top of the consistent 180deg tile rotation.
+  mobileRevealedTop: {
+    tileScale: 1,
+    glyphRotationDeg: 0,
+    glyphOffsetX: 0,
+    glyphOffsetY: -8,
+  },
+
+  // Side-player hand track tile gaps (px): active gameplay vs revealed
+  // end-of-round hands.
+  mobileSideSeats: {
+    tileGap: 0,
+    revealedTileGap: 0,
   },
 
   // Pull left/right discard columns toward their hand (px). Negative = closer.
@@ -368,6 +384,13 @@ export function applyTuning() {
     root.setProperty(`--mobile-${side}-flower-offset-x`, px(seat.flowerOffsetX))
     root.setProperty(`--mobile-${side}-flower-offset-y`, px(seat.flowerOffsetY))
   }
+
+  root.setProperty("--mobile-revealed-top-scale", String(t.mobileRevealedTop.tileScale))
+  root.setProperty("--mobile-revealed-top-glyph-rotate", `${t.mobileRevealedTop.glyphRotationDeg}deg`)
+  root.setProperty("--mobile-revealed-top-glyph-x", px(t.mobileRevealedTop.glyphOffsetX))
+  root.setProperty("--mobile-revealed-top-glyph-y", px(t.mobileRevealedTop.glyphOffsetY))
+  root.setProperty("--mobile-side-tile-gap", px(t.mobileSideSeats.tileGap))
+  root.setProperty("--mobile-side-revealed-tile-gap", px(t.mobileSideSeats.revealedTileGap))
 
   root.setProperty("--action-btn-w", px(t.actionButton.width))
   root.setProperty("--action-btn-h", px(t.actionButton.height))
