@@ -1,12 +1,24 @@
 .mobile-page {
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow: hidden;
+  overflow-x: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
   background: var(--bg);
+}
+
+/* iOS zooms inputs on focus when their font-size is below 16px. Keep every
+   form control at 16px so focusing/typing never triggers a pinch-zoom. */
+input,
+select,
+textarea {
+  font-size: 16px;
+  max-width: 100%;
 }
 
 .mobile-card {
@@ -16,15 +28,21 @@
   padding: 18px;
   width: 100%;
   max-width: 420px;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .mobile-shell {
-  position: relative;
+  position: fixed;
+  inset: 0;
   width: 100%;
   max-width: 100%;
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
+  overflow-x: hidden;
+  overscroll-behavior: none;
   display: flex;
   flex-direction: column;
   background: #1c3a2a url("/tiles/game_bg.png") center / cover no-repeat;
@@ -48,28 +66,51 @@
 
 .mobile-fs-btn {
   position: absolute;
-  top: max(6px, env(safe-area-inset-top));
-  right: max(6px, env(safe-area-inset-right));
+  top: max(4px, env(safe-area-inset-top));
+  right: max(4px, env(safe-area-inset-right));
   z-index: 60;
-  width: 44px;
-  height: 44px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 7px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: rgba(12, 26, 18, 0.72);
   color: #f3efe2;
-  font-size: 18px;
+  font-size: 14px;
   line-height: 1;
 }
 
 .mobile-bar {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 6px 56px 6px 10px;
+  gap: 4px;
+  padding: 3px 40px 3px 8px;
   background: rgba(12, 26, 18, 0.72);
-  font-size: 12px;
+  font-size: 11px;
+  line-height: 1.15;
   overflow: visible;
+}
+
+.mobile-bar > div {
+  min-width: 0;
+}
+
+.mobile-bar-left {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-wall-status {
+  justify-self: center;
+  flex: 0 0 auto;
+  font-size: 10px;
+  line-height: 1.1;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(12, 26, 18, 0.72);
+  white-space: nowrap;
 }
 
 .mobile-bar .muted {
@@ -77,8 +118,9 @@
 }
 
 .mobile-bar-actions {
+  justify-self: end;
   display: flex;
-  gap: 6px;
+  gap: 3px;
   flex-wrap: nowrap;
   justify-content: flex-end;
   flex-shrink: 0;
@@ -87,9 +129,11 @@
 
 .mobile-bar .btn {
   width: auto;
-  padding: 6px 10px;
-  font-size: 12px;
-  min-height: 44px;
+  min-height: 30px;
+  height: 30px;
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 1.1;
   flex-shrink: 0;
   white-space: nowrap;
   color: #fff;
@@ -103,15 +147,20 @@
 .mobile-table {
   flex: 1;
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr) minmax(0, auto);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  /* The top seat owns the full top row so its wide hand row cannot be clipped
+     by the side tracks; left/right seat columns own rows 2-3. */
   grid-template-areas:
-    "left top right"
+    "top top top"
     "left center right"
     "left actions right"
     "hand hand hand";
   gap: 6px;
   padding: 6px 8px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
@@ -135,6 +184,11 @@
   grid-area: top;
   align-self: start;
   justify-self: center;
+  width: 100%;
+  max-width: 100%;
+  position: relative;
+  z-index: 3;
+  overflow: visible;
 }
 
 .mobile-opponent.left,
@@ -144,7 +198,7 @@
   justify-content: center;
   align-self: stretch;
   height: 100%;
-  max-width: 22%;
+  max-width: 26%;
   padding: 0 10px;
 }
 
@@ -156,17 +210,58 @@
   grid-area: right;
 }
 
+.mobile-opponent.top {
+  max-width: 100%;
+}
+
 .mobile-side-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 0;
+}
+
+.mobile-opponent.top .mobile-side-inner {
+  gap: var(--seat-label-gap-top, 6px);
+  max-width: 100%;
+  overflow: visible;
+}
+
+/* The top row now spans the full width, so give the wide opponent hand room
+   to shrink instead of overflowing the clipped table bounds. */
+.mobile-opponent.top .mobile-op-tiles {
+  max-width: 100%;
+  overflow: visible;
+}
+
+.mobile-opponent.top .mobile-op-hand {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.mobile-opponent.top .mobile-op-hand .tile-back {
+  flex: 0 1 auto;
+  min-width: 0;
+  width: clamp(12px, 2.5vw, 24px);
+}
+
+.mobile-opponent.top .mobile-op-hand .tile-back img {
+  width: clamp(12px, 2.5vw, 24px);
+  height: clamp(19px, 3.8vw, 34px);
+}
+
+.mobile-opponent.top .mobile-flower-badge {
+  position: relative;
+  z-index: 4;
+  flex: 0 0 auto;
+  margin: 0 var(--flower-side-top-gap, 8px);
+  overflow: visible;
 }
 
 .mobile-opponent.left .mobile-side-inner {
   flex-direction: row;
   align-items: center;
-  gap: 0;
+  gap: var(--mobile-left-hand-label-gap, var(--seat-label-gap-left, 10px));
   transform: scale(var(--side-seat-scale, 1));
   transform-origin: center;
 }
@@ -174,7 +269,7 @@
 .mobile-opponent.right .mobile-side-inner {
   flex-direction: row-reverse;
   align-items: center;
-  gap: 0;
+  gap: var(--mobile-right-hand-label-gap, var(--seat-label-gap-right, 10px));
   transform: scale(var(--side-seat-scale, 1));
   transform-origin: center;
 }
@@ -198,18 +293,6 @@
   height: clamp(18px, 3vw, 26px);
 }
 
-.mobile-flower-count.rotate-left {
-  transform: rotate(90deg);
-  transform-origin: center;
-  margin: 0;
-}
-
-.mobile-flower-count.rotate-right {
-  transform: rotate(-90deg);
-  transform-origin: center;
-  margin: 0;
-}
-
 .mobile-op-tiles {
   display: flex;
   flex-wrap: nowrap;
@@ -220,27 +303,9 @@
   flex: 0 0 auto;
 }
 
-.mobile-op-tiles.vertical {
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
 .mobile-op-tiles .meld-row {
   flex-wrap: nowrap;
   gap: 0;
-}
-
-.mobile-op-tiles.vertical .meld-row,
-.mobile-op-tiles.vertical .meld-group {
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: center;
-}
-
-.mobile-op-tiles.vertical .meld-group + .meld-group {
-  margin-left: 0;
-  margin-top: var(--meld-gap, 8px);
 }
 
 .mobile-op-hand {
@@ -255,26 +320,49 @@
   align-items: center;
 }
 
+.mobile-seat.vertical-seat {
+  /* Layout the label as a vertical-rl column (the same box/height as a
+     rotated 90deg label) so its rotation bounding box never consumes the
+     horizontal room that was previously reserved for the unrotated text. */
+  writing-mode: vertical-rl;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  max-width: none;
+  max-height: none;
+  overflow: visible;
+  box-sizing: border-box;
+  line-height: 1.2;
+}
+
+.mobile-seat.vertical-seat .mobile-seat-name,
+.mobile-seat.vertical-seat .mobile-seat-wind {
+  white-space: nowrap;
+}
+
 .mobile-seat.rotate-left {
-  transform: rotate(90deg);
-  transform-origin: center;
+  /* vertical-rl already points the text 90deg clockwise. */
+  transform: none;
   margin: 0;
 }
 
 .mobile-seat.rotate-right {
-  transform: rotate(-90deg);
-  transform-origin: center;
+  /* -90deg CCW = vertical-rl rotated 180deg, which also keeps the label's
+     bounding box unchanged instead of widening it. */
+  transform: rotate(180deg);
   margin: 0;
 }
 
 .mobile-op-hand .tile-back {
-  width: clamp(15px, 2.7vw, 27px);
-  height: clamp(22.5px, 4.2vw, 42px);
+  width: clamp(14px, 2.5vw, 26px);
+  height: clamp(21px, 4vw, 40px);
 }
 
 .mobile-op-hand .tile-back img {
-  width: clamp(15px, 2.7vw, 27px);
-  height: clamp(22.5px, 4.2vw, 42px);
+  width: clamp(14px, 2.5vw, 26px);
+  height: clamp(21px, 4vw, 40px);
 }
 
 .mobile-op-hand .tile-back.left,
@@ -290,9 +378,156 @@
   object-fit: fill;
 }
 
+/* Per-side hand size (multiplier on the current side-hand tile box) and the
+   margin around the vertical hand column. */
+.mobile-opponent.left .mobile-op-hand .tile-back,
+.mobile-opponent.left .mobile-op-hand .tile-back img {
+  width: calc(clamp(20px, 3.6vw, 32px) * var(--mobile-left-hand-scale, 1));
+  height: calc(clamp(12px, 2.2vw, 20px) * var(--mobile-left-hand-scale, 1));
+}
+
+.mobile-opponent.right .mobile-op-hand .tile-back,
+.mobile-opponent.right .mobile-op-hand .tile-back img {
+  width: calc(clamp(20px, 3.6vw, 32px) * var(--mobile-right-hand-scale, 1));
+  height: calc(clamp(12px, 2.2vw, 20px) * var(--mobile-right-hand-scale, 1));
+}
+
+.mobile-opponent.left .mobile-op-hand.vertical {
+  margin: var(--mobile-left-hand-margin, 0px);
+}
+
+.mobile-opponent.right .mobile-op-hand.vertical {
+  margin: var(--mobile-right-hand-margin, 0px);
+}
+
 .mobile-op-tiles .tile-face.small {
   width: clamp(14px, 2.4vw, 20px);
   height: clamp(22px, 3.8vw, 31px);
+}
+
+/* Rotated hand model: the frame carries the layout size of the rotated row,
+   while the inner row is the horizontal hand-like structure that receives one
+   rotation. The vertical flex rules above must not re-orient this row. */
+.rotated-hand-frame {
+  position: relative;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+
+.rotated-hand-inner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0;
+}
+
+.rotated-hand-inner .meld-row,
+.rotated-hand-inner .meld-group {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.rotated-hand-inner .meld-group + .meld-group {
+  margin-left: var(--opponent-meld-gap, 4px);
+  margin-top: 0;
+}
+
+.rotated-hand-inner .tile-face.small {
+  width: var(--opponent-meld-w, 14px);
+  height: var(--opponent-meld-h, 22px);
+  flex: 0 0 auto;
+}
+
+/* Compact bottom-style flower badge: one representative tile + optional xN.
+   Top keeps it in the tile row; left/right are the last child of the vertical
+   hand column, so they sit at the bottom of the seat's track. They rotate
+   90deg clockwise (see the offset rules below). */
+.mobile-op-hand.vertical > .mobile-flower-badge {
+  margin: var(--flower-side-badge-gap, 2px) 0 0;
+}
+
+.mobile-flower-badge {
+  gap: var(--flower-side-gap, 2px);
+  font-size: var(--flower-side-badge-font-size, 10px);
+}
+
+.mobile-flower-badge .tile-face.small {
+  width: var(--flower-side-w, 18px);
+  height: var(--flower-side-h, 28px);
+  flex: 0 0 auto;
+}
+
+/* Offset/alignment knobs; per-seat offsets are added to the base offset. */
+.mobile-flower-badge[data-side="top"] {
+  transform: translate(
+    calc(
+      var(--flower-side-offset-x, 0px) +
+        var(--flower-side-top-offset-x, 0px) +
+        var(--mobile-top-flower-offset-x, 0px)
+    ),
+    calc(
+      var(--flower-side-offset-y, 0px) +
+        var(--flower-side-top-offset-y, 0px) +
+        var(--mobile-top-flower-offset-y, 0px)
+    )
+  );
+}
+
+.mobile-flower-badge[data-side="left"] {
+  transform: translate(
+    calc(
+      var(--flower-side-offset-x, 0px) +
+        var(--flower-side-left-offset-x, 0px) +
+        var(--mobile-left-flower-offset-x, 0px)
+    ),
+    calc(
+      var(--flower-side-offset-y, 0px) +
+        var(--flower-side-left-offset-y, 0px) +
+        var(--mobile-left-flower-offset-y, 0px)
+    )
+  ) rotate(var(--flower-side-rotate, 90deg));
+  transform-origin: center;
+}
+
+.mobile-flower-badge[data-side="right"] {
+  transform: translate(
+    calc(
+      var(--flower-side-offset-x, 0px) +
+        var(--flower-side-right-offset-x, 0px) +
+        var(--mobile-right-flower-offset-x, 0px)
+    ),
+    calc(
+      var(--flower-side-offset-y, 0px) +
+        var(--flower-side-right-offset-y, 0px) +
+        var(--mobile-right-flower-offset-y, 0px)
+    )
+  ) rotate(var(--flower-side-rotate, 90deg));
+  transform-origin: center;
+}
+
+/* Keep the top seat's compact badge clear of the hand/meld row. */
+.mobile-flower-badge[data-side="top"] {
+  margin: 0 var(--flower-side-top-gap, 8px);
+}
+
+/* Revealed opponent hands: top stays horizontal; left/right stay vertical
+   landscape tiles using the side tile art. */
+.mobile-op-hand.vertical .tile-face.discard.seat-left {
+  width: calc(clamp(22px, 3.6vw, 32px) * var(--mobile-left-hand-scale, 1));
+  height: calc(clamp(14px, 2.1vw, 20px) * var(--mobile-left-hand-scale, 1));
+  flex: 0 0 auto;
+}
+
+.mobile-op-hand.vertical .tile-face.discard.seat-right {
+  width: calc(clamp(22px, 3.6vw, 32px) * var(--mobile-right-hand-scale, 1));
+  height: calc(clamp(14px, 2.1vw, 20px) * var(--mobile-right-hand-scale, 1));
+  flex: 0 0 auto;
 }
 
 .mobile-seats {
@@ -332,36 +567,85 @@
   white-space: nowrap;
 }
 
+/* Middle field = the center row: 25% scaled in-game wall on the left,
+   75% discard area on the right. */
 .mobile-center {
   grid-area: center;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  align-items: stretch;
+  justify-items: stretch;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Claim prompt: overlay the center (above wall/discards) in the desktop
+   64x98 claim tile, larger on mobile. Pointer-transparent so the claim
+   buttons stay clickable. */
+.mobile-claim-prompt {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-  gap: 4px;
+  justify-content: center;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mobile-claim-prompt .tile-face.claim {
+  width: clamp(32px, 9vw, 48px);
+  height: clamp(49px, 14vw, 73px);
+}
+
+.mobile-center-wall {
+  position: relative;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-.mobile-wall {
-  flex: 0 0 auto;
-  font-size: 12px;
-  line-height: 1.2;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: rgba(12, 26, 18, 0.55);
-  margin: 0;
+/* Keep the pre-game wall offsets (no mobile overrides) so scaling by 0.5 is
+   exactly half the pre-game wall visual. */
+.mobile-inplay-wall {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mobile-inplay-wall .inplay-wall {
+  position: absolute;
+  inset: 0;
+  transform: scale(0.25);
+  transform-origin: center;
+}
+
+.mobile-center-discards {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .mobile-discards {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  align-content: flex-start;
-  gap: 2px;
+  align-content: center;
+  gap: 1px;
   width: 100%;
-  flex: 0 1 auto;
-  overflow-y: auto;
+  max-width: 100%;
+  min-width: 0;
+  overflow: visible;
   min-height: 0;
 }
 
@@ -369,6 +653,31 @@
   position: relative;
   display: inline-block;
   line-height: 0;
+  margin: 0 -3px;
+}
+
+/* The log is capped at 12 tiles in MobileRoom; these compact sizes keep the
+   strip on one or two rows instead of stretching the center column. */
+.mobile-discard .tile-face.discard {
+  width: 24px;
+  height: 38px;
+}
+
+.mobile-discard-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  flex: 0 0 auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  margin-left: 4px;
+  border-radius: 999px;
+  background: rgba(12, 26, 18, 0.78);
+  color: #f3efe2;
+  font-size: 11px;
+  line-height: 1;
 }
 
 .mobile-discard-badge {
@@ -391,9 +700,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
+  gap: 6px;
+  min-height: 48px;
+  padding: 4px 4px 4px;
   flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+  overflow: visible;
+  position: relative;
+  z-index: 5;
+}
+
+.mobile-actions > * {
+  flex: 0 0 auto;
+}
+
+.mobile-actions .action-btn {
+  width: clamp(52px, 10vw, 68px);
+  height: clamp(48px, 9vw, 56px);
+  flex: 0 0 auto;
 }
 
 .mobile-shell .pregame-center-text {
@@ -415,15 +740,56 @@
   padding: 8px 14px;
 }
 
+.mobile-actions .chi-panel {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.mobile-actions .chi-panel-options {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.mobile-actions .chi-option {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.chi-panel-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
 .mobile-hand {
   grid-area: hand;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
+  gap: var(--seat-label-gap-bottom, 6px);
   min-height: 0;
+  max-width: 100%;
   overflow: visible;
+}
+
+.mobile-hand-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.mobile-hand-group {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .mobile-hand .mobile-flower-count {
@@ -451,8 +817,23 @@
 }
 
 .mobile-hand .tile-face.hand {
-  width: clamp(26px, 5.2vw, 44px);
-  height: clamp(41px, 8.2vw, 69px);
+  width: min(
+    calc(clamp(24px, 4.8vw, 40px) * var(--mobile-hand-scale, 1.5)),
+    var(--mobile-hand-max-w, 60px)
+  );
+  height: min(
+    calc(clamp(38px, 7.4vw, 62px) * var(--mobile-hand-scale, 1.5)),
+    calc(var(--mobile-hand-max-w, 60px) * 1.5833)
+  );
+  /* Overlap scaled tiles when the row would exceed the available width, so the
+     hand stays inside the safe area; 0 when there is room. */
+  margin-left: var(--mobile-hand-overlap, 0px);
+}
+
+.mobile-hand .tile-face.hand:first-child,
+.mobile-hand .mobile-hand-group > .tile-face.hand:first-child,
+.mobile-hand .meld-group > .tile-face.hand:first-child {
+  margin-left: 0;
 }
 
 .mobile-hand .tile-face.small {
@@ -492,4 +873,82 @@
   margin: 0;
   color: #c9d6c6;
   font-size: 13px;
+}
+
+/* Results modal: every seat's melds, hand and flowers are revealed. */
+.result-hands {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 40vh;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.result-hand-player {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.result-hand-title {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.result-hand-player .meld-row {
+  flex-wrap: nowrap;
+}
+
+.result-hand-player .tile-face.small {
+  width: 22px;
+  height: 34px;
+  flex: 0 0 auto;
+}
+
+/* Short landscape screens: keep the lobby form inside the viewport. The
+   controls stay 16px so focusing them never triggers iOS zoom. */
+@media (max-height: 560px) {
+  .mobile-card {
+    padding: 12px;
+  }
+
+  .mobile-card .title {
+    font-size: 20px;
+  }
+
+  .mobile-card .subtitle {
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+
+  .mobile-card .field {
+    margin-bottom: 8px;
+    padding: 8px 10px;
+  }
+
+  .mobile-card .btn {
+    padding: 8px 12px;
+  }
+
+  .mobile-card .divider {
+    margin: 10px 0;
+  }
+
+  .mobile-hand .tile-face.hand {
+    width: 45px;
+    height: 69px;
+  }
+
+  .mobile-actions .action-btn {
+    width: 48px;
+    height: 44px;
+  }
+
+  .mobile-seat {
+    font-size: 10px;
+  }
 }

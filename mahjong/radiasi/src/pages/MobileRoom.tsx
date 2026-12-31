@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { CSSProperties } from "react"
 import type { ClaimOption, PlayerState, Seat } from "../lib/types"
 import { tileName, sortTiles } from "../lib/tiles"
@@ -7,14 +7,17 @@ import { scoreHand, FAN_NAMES, FAN_VALUES } from "../lib/scoring"
 import { FAN_EXAMPLES } from "../lib/fanExamples"
 import { winContext, maxHandSize } from "../lib/room"
 import { useRoomGame } from "../lib/useRoomGame"
-import { PreGameTable } from "../components/PreGameTable"
+import { PreGameTable, WallSideStacks } from "../components/PreGameTable"
 import HelpModal from "../components/HelpModal"
 import { TileFace, TileBack, ActionButton, MeldRow } from "../components/Tile"
+import { TABLE_VISUAL, cloneTableVisual } from "../lib/tableVisual"
+import { TUNING } from "../tuning"
 import "../mobile.css"
 
 const SEAT_COLOR = ["#e05a4f", "#3f8fd6", "#e0a93f", "#4fae6a"]
 const SEAT_SYMBOL = ["E", "S", "W", "N"]
 const WIND_NAMES = ["East", "South", "West", "North"]
+const VISIBLE_DISCARDS = 12
 
 function seatWindIndex(seat: Seat, dealerSeat: Seat): number {
   return (seat - dealerSeat + 4) % 4
@@ -52,7 +55,29 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
   const [showFaanList, setShowFaanList] = useState(false)
   const [showScoring, setShowScoring] = useState(false)
   const [sideScale, setSideScale] = useState(1)
+  const [handOverlap, setHandOverlap] = useState(0)
+  const handRef = useRef<HTMLDivElement | null>(null)
   const discardGuard = useRef(0)
+  const inPlay = !!game && game.status !== "waiting" && game.phase !== "dice" && game.phase !== "deal"
+  const bottomMelds = inPlay && me ? me.melds ?? [] : []
+  const bottomHandCount = inPlay && me ? me.hand.length : 0
+  // Every bottom-seat hand tile (concealed + melds) is sized by the same mobile
+  // rule; when the scaled row is wider than the viewport, tiles overlap just
+  // enough to stay inside the horizontal safe-area bounds.
+  const bottomTileCount = bottomHandCount + bottomMelds.reduce((sum, m) => sum + m.tiles.length, 0)
+  const handGapCount = Math.max(1, bottomTileCount - bottomMelds.length - 1)
+  const seatKey = seats.map((p) => p?.id ?? "").join("|")
+  const sideContents = useRef<Set<HTMLDivElement>>(new Set())
+  const setSideContentRef = (el: HTMLDivElement | null) => {
+    if (el) {
+      sideContents.current.add(el)
+    } else {
+      // React calls the ref with null on unmount; drop detached nodes.
+      sideContents.current.forEach((node) => {
+        if (!node.isConnected) sideContents.current.delete(node)
+      })
+    }
+  }
 
   useEffect(() => {
     const onFs = () => setFullscreen(!!document.fullscreenElement)
@@ -60,16 +85,70 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
     return () => document.removeEventListener("fullscreenchange", onFs)
   }, [])
 
-  useEffect(() => {
-    const onResize = () => setSideScale(Math.max(0.55, Math.min(1, (window.innerHeight - 200) / 160)))
-    onResize()
-    window.addEventListener("resize", onResize)
-    window.addEventListener("orientationchange", onResize)
-    return () => {
-      window.removeEventListener("resize", onResize)
-      window.removeEventListener("orientationchange", onResize)
+  // Fit the side seat content to its actual grid area (rows above the own hand,
+  // i.e. the shell height minus the top bar/safe areas and the hand row) instead
+  // of scaling from window.innerHeight with hardcoded constants.
+  useLayoutEffect(() => {
+    const recompute = () => {
+      let scale = 1
+      sideContents.current.forEach((content) => {
+        const area = content.closest(".mobile-opponent") as HTMLElement | null
+        if (!area) return
+        const availW = Math.max(0, area.clientWidth - 20)
+        const availH = Math.max(0, area.clientHeight)
+        const cw = content.offsetWidth
+        const ch = content.offsetHeight
+        if (cw > 0 && ch > 0) scale = Math.min(scale, availW / cw, availH / ch)
+      })
+      const next = Math.max(0.55, Math.min(1, scale))
+      setSideScale((prev) => (Math.abs(prev - next) > 0.005 ? next : prev))
     }
-  }, [])
+    recompute()
+    const ro = new ResizeObserver(recompute)
+    sideContents.current.forEach((content) => {
+      ro.observe(content)
+      const area = content.closest(".mobile-opponent")
+      if (area) ro.observe(area)
+    })
+    window.addEventListener("resize", recompute)
+    window.addEventListener("orientationchange", recompute)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener("resize", recompute)
+      window.removeEventListener("orientationchange", recompute)
+    }
+  }, [game?.status, game?.phase, seatKey])
+
+  useLayoutEffect(() => {
+    if (bottomTileCount === 0) {
+      setHandOverlap(0)
+      return
+    }
+    const recompute = () => {
+      const el = handRef.current
+      if (!el) return
+      const avail = Math.max(0, el.clientWidth - 12)
+      const vw = window.innerWidth
+      const shortLandscape = window.innerHeight <= 560
+      const tileW = (shortLandscape ? 30 : Math.min(40, Math.max(24, vw * 0.048))) * TUNING.mobileHand.scale
+      // Approximate the extra widths CSS adds between meld groups and rows.
+      const natural = bottomTileCount * tileW + Math.max(0, bottomMelds.length - 1) * 8 + 6
+      const overflow = natural - avail
+      const maxOverlap = tileW * 0.35
+      const next = overflow > 0 ? Math.min(maxOverlap, overflow / handGapCount) : 0
+      setHandOverlap((prev) => (Math.abs(prev - next) > 0.5 ? next : prev))
+    }
+    recompute()
+    const ro = new ResizeObserver(recompute)
+    if (handRef.current) ro.observe(handRef.current)
+    window.addEventListener("resize", recompute)
+    window.addEventListener("orientationchange", recompute)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener("resize", recompute)
+      window.removeEventListener("orientationchange", recompute)
+    }
+  }, [bottomTileCount, handGapCount])
 
   async function toggleFullscreen() {
     if (document.fullscreenElement) {
@@ -165,7 +244,14 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
   const score = me && complete ? scoreHand(myHand, myMelds, winContext(game, me, false)) : null
   const canWin = !!score && score.meetsMinimum
   const discardLog = game.discardLog ?? []
+  // Cap the visible strip so a long discard log cannot push the table around.
+  const visibleDiscardLog = discardLog.slice(-VISIBLE_DISCARDS)
+  const hiddenDiscardCount = Math.max(0, discardLog.length - visibleDiscardLog.length)
+  // At the end of a hand every concealed hand is turned face-up.
+  const revealedHands = game.status === "ended"
   const windName = ["East", "South", "West", "North"][Math.floor(game.prevailingWind === 30 ? 0 : game.prevailingWind === 31 ? 1 : game.prevailingWind === 32 ? 2 : 3)]
+  // The pre-round wall visual stays rendered during play, behind the discards.
+  const wallConfig = cloneTableVisual(TABLE_VISUAL)
 
   async function onDiscard() {
     if (selectedIndex === null) return
@@ -198,8 +284,17 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
     return p ? `${p.name}${p.isBot ? " (bot)" : ""}` : `Seat ${seat + 1}`
   }
 
-  const seatLabelEl = (p: PlayerState, active: boolean, vertical: boolean, side?: "left" | "right") => (
-    <div className={`mobile-seat${active ? " active" : ""}${vertical && side ? ` rotate-${side}` : ""}`}>
+  const seatLabelEl = (
+    p: PlayerState,
+    active: boolean,
+    vertical: boolean,
+    side?: "top" | "left" | "right",
+  ) => (
+    <div
+      className={`mobile-seat${active ? " active" : ""}${
+        vertical && side ? ` vertical-seat rotate-${side}` : ""
+      }`}
+    >
       <span className="mobile-seat-dot" style={{ background: SEAT_COLOR[seatWindIndex(p.seat, game.dealerSeat)] }} />
       <span className="mobile-seat-name">{p.name}{p.isBot ? " (bot)" : ""}</span>
       <span className="mobile-seat-wind">
@@ -225,10 +320,11 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
     <div className={`mobile-shell${expanded ? " expanded" : ""}`} style={{ "--side-seat-scale": sideScale } as CSSProperties}>
       {fsButton}
       <div className="mobile-bar">
-        <div>
+        <div className="mobile-bar-left">
           <strong>Room {roomId}</strong>
           <span className="muted"> · Hand {game.handInMatch + 1}/{game.matchLength} · {windName} wind</span>
         </div>
+        <div className="mobile-wall-status">Wall {game.wall.length}</div>
         <div className="mobile-bar-actions">
           <button className="btn ghost" onClick={() => setShowScoring(true)}>
             Scoring
@@ -251,32 +347,57 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
             const handTiles = p.hand.map((_, i) => (
               <TileBack key={i} side={side} src={side === "top" ? undefined : "/tiles/left_right_angang.png"} />
             ))
-            const handEl = (
-              <div className={`mobile-op-hand${vertical ? " vertical" : ""}`}>
-                {side === "right" ? handTiles.slice().reverse() : handTiles}
-              </div>
-            )
-            const meldsEl = p.melds.length > 0 ? <MeldRow melds={p.melds} size="small" /> : null
-            const flowerEl =
+            // Concealed hands stay face-down; at the end of the hand every
+            // seat is revealed using the same seat-specific tile art.
+            // Compact flower badge: one representative tile + xN (only when
+            // count > 1), the bottom-seat style. For left/right the badge is
+            // the last child of the vertical hand column, anchoring it to the
+            // bottom of that seat's track and rotated 90deg CW.
+            const flowerBadge =
               p.flowers.length > 0 ? (
-                <span className={`mobile-flower-count${vertical ? ` rotate-${side}` : ""}`}>
+                <span className="mobile-flower-count mobile-flower-badge" data-side={side}>
                   <TileFace tile={p.flowers[0]} size="small" flower />
-                  <span>x{p.flowers.length}</span>
+                  {p.flowers.length > 1 && <span>x{p.flowers.length}</span>}
                 </span>
               ) : null
+            const handEl = revealedHands ? (
+              <div className={`mobile-op-hand${vertical ? " vertical" : ""}`}>
+                {(side === "right" ? p.hand.slice().reverse() : p.hand).map((t, i) => (
+                  <TileFace
+                    key={i}
+                    tile={t}
+                    size={side === "top" ? "small" : "discard"}
+                    seat={side}
+                    kind={side === "top" ? "hand" : "discard"}
+                  />
+                ))}
+                {vertical ? flowerBadge : null}
+              </div>
+            ) : (
+              <div className={`mobile-op-hand${vertical ? " vertical" : ""}`}>
+                {side === "right" ? handTiles.slice().reverse() : handTiles}
+                {vertical ? flowerBadge : null}
+              </div>
+            )
+            // Melds use the rotated hand model: a hand-like row rotated as a
+            // whole. No per-tile rotation, so the claimed tile cannot be
+            // double-rotated.
+            const meldsEl =
+              p.melds.length > 0 ? (
+                <MeldRow melds={p.melds} seat={side} size="small" layout="handRotated" />
+              ) : null
+            // Top keeps the compact badge inline with the top player's hand row.
+            // Left/right anchor it inside the hand column above.
+            const flowerEl = !vertical && p.flowers.length > 0 ? flowerBadge : null
             return (
               <div key={p.id} className={`mobile-opponent ${side}`}>
-                <div className={`mobile-side-inner${vertical ? " vertical" : ""}`}>
-                  <div className={`mobile-op-tiles${vertical ? " vertical" : ""}`}>
-                    {vertical && side === "left" ? meldsEl : null}
-                    {vertical && side === "right" ? flowerEl : null}
+                <div className="mobile-side-inner" ref={vertical ? setSideContentRef : undefined}>
+                  <div className="mobile-op-tiles">
                     {handEl}
-                    {vertical && side === "left" ? flowerEl : null}
-                    {vertical && side === "right" ? meldsEl : null}
-                    {!vertical ? meldsEl : null}
-                    {!vertical ? flowerEl : null}
+                    {meldsEl}
+                    {flowerEl}
                   </div>
-                  {seatLabelEl(p, active, vertical, vertical ? side : undefined)}
+                  {seatLabelEl(p, active, vertical, side)}
                 </div>
               </div>
             )
@@ -284,22 +405,71 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
         </div>
 
         <div className="mobile-center">
-          <div className="mobile-discards">
-            {discardLog.map((d, i) => {
-              const color = SEAT_COLOR[seatWindIndex(d.seat, game.dealerSeat)]
-              return (
-                <span key={i} className="mobile-discard">
-                  <TileFace tile={d.tile} size="discard" seat="bottom" kind="discard" />
-                  <span className="mobile-discard-badge" style={{ background: color }}>
-                    {SEAT_SYMBOL[seatWindIndex(d.seat, game.dealerSeat)]}
+          <div className="mobile-center-wall">
+            <div className="mobile-inplay-wall">
+              <div className="inplay-wall">
+                <WallSideStacks
+                  side="top"
+                  config={wallConfig}
+                  wallRing={game.wallRing}
+                  dealerSeat={game.dealerSeat}
+                  breakSide={game.dice.breakSide}
+                  showLabel={false}
+                  showIndex={false}
+                />
+                <WallSideStacks
+                  side="bottom"
+                  config={wallConfig}
+                  wallRing={game.wallRing}
+                  dealerSeat={game.dealerSeat}
+                  breakSide={game.dice.breakSide}
+                  showLabel={false}
+                  showIndex={false}
+                />
+                <WallSideStacks
+                  side="left"
+                  config={wallConfig}
+                  wallRing={game.wallRing}
+                  dealerSeat={game.dealerSeat}
+                  breakSide={game.dice.breakSide}
+                  showLabel={false}
+                  showIndex={false}
+                />
+                <WallSideStacks
+                  side="right"
+                  config={wallConfig}
+                  wallRing={game.wallRing}
+                  dealerSeat={game.dealerSeat}
+                  breakSide={game.dice.breakSide}
+                  showLabel={false}
+                  showIndex={false}
+                />
+              </div>
+            </div>
+          </div>
+          <div className="mobile-center-discards">
+            <div className="mobile-discards">
+              {visibleDiscardLog.map((d, i) => {
+                const color = SEAT_COLOR[seatWindIndex(d.seat, game.dealerSeat)]
+                return (
+                  <span key={i} className="mobile-discard">
+                    <TileFace tile={d.tile} size="discard" seat="bottom" kind="discard" />
+                    <span className="mobile-discard-badge" style={{ background: color }}>
+                      {SEAT_SYMBOL[seatWindIndex(d.seat, game.dealerSeat)]}
+                    </span>
                   </span>
-                </span>
-              )
-            })}
+                )
+              })}
+              {hiddenDiscardCount > 0 && (
+                <span className="mobile-discard-more">+{hiddenDiscardCount}</span>
+              )}
+            </div>
           </div>
-          <div className="mobile-wall">
-            <span>Wall {game.wall.length}</span>
-          </div>
+          {claim && game.lastDiscard && (
+            <div className="mobile-claim-prompt">
+              <TileFace tile={game.lastDiscard.tile} size="claim" seat="claim" kind="claim" />
+            </div>
+          )}
         </div>
 
         <div className="mobile-actions">
@@ -315,9 +485,12 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
                     </button>
                   ))}
                 </div>
-                <button className="chi-back" onClick={() => setChiSelect(false)}>
-                  <img src="/tiles/chi_pannel_back_up0.png" alt="Back" />
-                </button>
+                <div className="chi-panel-actions">
+                  <button className="chi-back" onClick={() => setChiSelect(false)}>
+                    <img src="/tiles/chi_pannel_back_up0.png" alt="Back" />
+                  </button>
+                  <ActionButton src="/tiles/pass_up_0.png" alt="Pass" onClick={onPass} />
+                </div>
               </div>
             ) : (
               <>
@@ -358,9 +531,12 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
           )}
         </div>
 
-        <div className="mobile-hand">
+        <div className="mobile-hand" ref={handRef}>
           {bottom && seatLabelEl(bottom, game.turnSeat === bottom.seat, false)}
-          <div className="mobile-hand-row">
+          <div
+            className="mobile-hand-row"
+            style={{ "--mobile-hand-overlap": `${-handOverlap}px` } as CSSProperties}
+          >
             <MeldRow melds={myMelds} size="hand" />
             <div className="mobile-hand-group">
               {myHand.map((t, i) => (
@@ -485,6 +661,34 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
                           </li>
                         ))}
                     </ul>
+                    <div className="result-hands">
+                      <h3>Hands</h3>
+                      {Object.values(game.players)
+                        .sort((a, b) => a.seat - b.seat)
+                        .map((p) => (
+                          <div key={p.id} className="result-hand-player">
+                            <div className="result-hand-title">
+                              {p.name}
+                              {p.isBot ? " (bot)" : ""}
+                              {p.seat === game.dealerSeat ? " · Dealer" : ""}
+                              {rec.winnerId === p.id ? " · Winner" : ""}
+                            </div>
+                            {p.melds.length > 0 && <MeldRow melds={p.melds} size="small" />}
+                            <div className="meld-row">
+                              {sortTiles(p.hand).map((t, i) => (
+                                <TileFace key={i} tile={t} size="small" />
+                              ))}
+                            </div>
+                            {p.flowers.length > 0 && (
+                              <div className="meld-row">
+                                {p.flowers.map((t, i) => (
+                                  <TileFace key={i} tile={t} size="small" flower />
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                    </div>
                   </div>
                 )
               })()

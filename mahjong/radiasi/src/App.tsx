@@ -62,6 +62,21 @@ export default function App() {
     orientation.lock?.("landscape").catch(() => {})
   }, [path])
 
+  // Always start view/route transitions at the top and let the app own scroll
+  // restoration so mobile browsers don't restore a stale scroll offset.
+  useEffect(() => {
+    history.scrollRestoration = "manual"
+    return () => {
+      history.scrollRestoration = "auto"
+    }
+  }, [])
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+  }, [path])
+
   if (path.startsWith("/mobile/room/") && portrait) {
     return (
       <div className="mobile-portrait-gate" role="alert">

@@ -113,6 +113,83 @@ export const TUNING = {
   // Gap between melds and between the melds and the concealed hand (px).
   meldGap: 8,
 
+  // Opponent (top/left/right) melds are rendered with the rotated hand model:
+  // a horizontal hand-like row that is rotated as a whole. These are the tile
+  // box size (px) and the gap between meld groups (px). top/left rotate -90deg
+  // (CCW), right rotates 90deg (CW).
+  opponentMeld: {
+    width: 14,
+    height: 22,
+    groupGap: 4,
+  },
+
+  // Gap between a seat label and that seat's hand/meld cluster (px), per side.
+  seatLabelGap: {
+    top: 6,
+    left: 10,
+    right: 10,
+    bottom: 6,
+  },
+
+  // Compact flower badge (one representative tile + optional xN count) used for
+  // top/left/right seats. width/height = tile box, gap = tile↔count gap,
+  // badgeFontSize = count text, badgeGap = space above/below the badge when it
+  // is anchored in the hand column (left top, right bottom; top stays in the
+  // tile row). Offsets are the per-seat nudge applied to the badge.
+  flowerSide: {
+    width: 18,
+    height: 28,
+    gap: 2,
+    offsetX: -20,
+    offsetY: 0,
+    top: { offsetX: 0, offsetY: 0 },
+    left: { offsetX: 0, offsetY: 0 },
+    right: { offsetX: 0, offsetY: 0 },
+    badgeGap: 2,
+    badgeFontSize: 10,
+    // Horizontal margin around the top seat's compact flower badge so it does
+    // not sit flush against the hand/meld row.
+    topGap: 8,
+    // Side-seat (left/right) flower badge rotation in degrees clockwise. Both
+    // sides share the same 90deg CW orientation, anchored at the bottom of the
+    // seat's vertical hand column.
+    rotateDeg: 90,
+  },
+
+  // Mobile bottom-seat hand scale relative to the compact mobile base tile
+  // size (width/height are multiplied by this factor, then capped to fit the
+  // available horizontal width by overlapping tiles when needed).
+  mobileHand: {
+    scale: 1.5,
+  },
+
+  // Mobile side-seat (left/right opponent) layout knobs.
+  // handSize: multiplier on the current side-hand tile size (1 = current size).
+  // handMargin: margin applied around that seat's vertical hand column (px).
+  // handLabelGap: gap between the hand/meld cluster and the seat label (px).
+  // flowerOffsetX/Y: extra nudge for that seat's compact flower badge (px).
+  // top.flowerOffsetX/Y nudge the top seat's badge; top has no hand knobs.
+  mobileSeatLayout: {
+    top: {
+      flowerOffsetX: 20,
+      flowerOffsetY: 0,
+    },
+    left: {
+      handSize: 1.25,
+      handMargin: 0,
+      handLabelGap: 30,
+      flowerOffsetX: 0,
+      flowerOffsetY: 0,
+    },
+    right: {
+      handSize: 1.25,
+      handMargin: 0,
+      handLabelGap: 0,
+      flowerOffsetX: 0,
+      flowerOffsetY: 0,
+    },
+  },
+
   // Pull left/right discard columns toward their hand (px). Negative = closer.
   discardEdgeGap: {
     left: 0,
@@ -253,6 +330,44 @@ export function applyTuning() {
   root.setProperty("--meld-rotated-offset-x", px(t.meldRotatedOffsetX))
   root.setProperty("--meld-rotated-offset-y", px(t.meldRotatedOffsetY))
   root.setProperty("--meld-gap", px(t.meldGap))
+
+  root.setProperty("--opponent-meld-w", px(t.opponentMeld.width))
+  root.setProperty("--opponent-meld-h", px(t.opponentMeld.height))
+  root.setProperty("--opponent-meld-gap", px(t.opponentMeld.groupGap))
+
+  root.setProperty("--seat-label-gap-top", px(t.seatLabelGap.top))
+  root.setProperty("--seat-label-gap-left", px(t.seatLabelGap.left))
+  root.setProperty("--seat-label-gap-right", px(t.seatLabelGap.right))
+  root.setProperty("--seat-label-gap-bottom", px(t.seatLabelGap.bottom))
+
+  root.setProperty("--flower-side-w", px(t.flowerSide.width))
+  root.setProperty("--flower-side-h", px(t.flowerSide.height))
+  root.setProperty("--flower-side-gap", px(t.flowerSide.gap))
+  root.setProperty("--flower-side-offset-x", px(t.flowerSide.offsetX))
+  root.setProperty("--flower-side-offset-y", px(t.flowerSide.offsetY))
+  root.setProperty("--flower-side-top-offset-x", px(t.flowerSide.top.offsetX))
+  root.setProperty("--flower-side-top-offset-y", px(t.flowerSide.top.offsetY))
+  root.setProperty("--flower-side-left-offset-x", px(t.flowerSide.left.offsetX))
+  root.setProperty("--flower-side-left-offset-y", px(t.flowerSide.left.offsetY))
+  root.setProperty("--flower-side-right-offset-x", px(t.flowerSide.right.offsetX))
+  root.setProperty("--flower-side-right-offset-y", px(t.flowerSide.right.offsetY))
+  root.setProperty("--flower-side-badge-gap", px(t.flowerSide.badgeGap))
+  root.setProperty("--flower-side-badge-font-size", px(t.flowerSide.badgeFontSize))
+  root.setProperty("--flower-side-top-gap", px(t.flowerSide.topGap))
+  root.setProperty("--flower-side-rotate", `${t.flowerSide.rotateDeg}deg`)
+  root.setProperty("--mobile-hand-scale", `${t.mobileHand.scale}`)
+
+  const mobileSeats = t.mobileSeatLayout
+  root.setProperty("--mobile-top-flower-offset-x", px(mobileSeats.top.flowerOffsetX))
+  root.setProperty("--mobile-top-flower-offset-y", px(mobileSeats.top.flowerOffsetY))
+  for (const side of ["left", "right"] as const) {
+    const seat = mobileSeats[side]
+    root.setProperty(`--mobile-${side}-hand-scale`, String(seat.handSize))
+    root.setProperty(`--mobile-${side}-hand-margin`, px(seat.handMargin))
+    root.setProperty(`--mobile-${side}-hand-label-gap`, px(seat.handLabelGap))
+    root.setProperty(`--mobile-${side}-flower-offset-x`, px(seat.flowerOffsetX))
+    root.setProperty(`--mobile-${side}-flower-offset-y`, px(seat.flowerOffsetY))
+  }
 
   root.setProperty("--action-btn-w", px(t.actionButton.width))
   root.setProperty("--action-btn-h", px(t.actionButton.height))

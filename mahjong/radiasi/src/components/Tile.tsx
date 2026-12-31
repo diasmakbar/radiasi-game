@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import type { Tile, TilePrefix } from "../lib/tiles"
 import { tileImage, tileName } from "../lib/tiles"
 import type { Meld } from "../lib/hand"
@@ -96,7 +96,7 @@ export function TileFace({
 
 export function ActionButton({ src, alt, onClick }: { src: string; alt: string; onClick: () => void }) {
   return (
-    <button className="action-btn" onClick={onClick}>
+    <button className="action-btn" onClick={onClick} aria-label={alt}>
       <img className="action-btn-bg" src="/tiles/cpgh_back.png" alt="" aria-hidden="true" />
       <img className="action-btn-label" src={src} alt={alt} />
     </button>
@@ -115,6 +115,54 @@ export function TileBack({ side, src: srcOverride }: { side: "top" | "left" | "r
 
 export const DISCARD_PER_ROW = TUNING.discardPerRow
 
+/** A seat whose tiles use the rotated hand model (top/left/right). */
+export type RotatedSide = "top" | "left" | "right"
+
+/**
+ * Rotated hand model: layout the melds/hand exactly like a hand (a horizontal
+ * row), then rotate that whole row. top/left are 90deg CCW (-90), right is
+ * 90deg CW (90). No individual tile is rotated, so there is no double rotation.
+ */
+export const ROTATED_HAND_DEGREE: Record<RotatedSide, number> = {
+  top: -90,
+  left: -90,
+  right: 90,
+}
+
+export function RotatedRow({
+  side,
+  tileHeight,
+  contentWidth,
+  children,
+  className,
+}: {
+  side: RotatedSide
+  tileHeight: number
+  contentWidth: number
+  children: ReactNode
+  className?: string
+}) {
+  const angle = ROTATED_HAND_DEGREE[side]
+  return (
+    <div
+      className={`rotated-hand-frame ${className ?? ""}`.trim()}
+      style={{ width: tileHeight, height: contentWidth }}
+      data-rotated={angle < 0 ? "ccw" : "cw"}
+    >
+      <div
+        className="rotated-hand-inner"
+        style={{
+          width: contentWidth,
+          height: tileHeight,
+          transform: `translate(-50%, -50%) rotate(${angle}deg)`,
+        }}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
 /** Offset needed to center a vertical stack whose negative margins shrink its layout box. */
 export function verticalStackOffset(count: number, tileHeight: number, gap: number): number {
   if (count <= 1) return 0
@@ -126,8 +174,43 @@ export function verticalStackOffset(count: number, tileHeight: number, gap: numb
   return layoutHeight / 2 - visualCenter
 }
 
-export function MeldRow({ melds, seat = "bottom", size = "small" }: { melds: Meld[]; seat?: SeatSide; size?: "small" | "hand" }) {
+export function MeldRow({
+  melds,
+  seat = "bottom",
+  size = "small",
+  layout = "standard",
+}: {
+  melds: Meld[]
+  seat?: SeatSide
+  size?: "small" | "hand"
+  layout?: "standard" | "handRotated"
+}) {
   if (melds.length === 0) return null
+
+  if (layout === "handRotated") {
+    const rotatedSeat = seat === "top" || seat === "left" || seat === "right" ? seat : null
+    if (!rotatedSeat) return null
+    // Same structure as a hand: one horizontal row of meld groups. The row is
+    // rotated as a whole by RotatedRow; tiles stay upright inside it.
+    const tileW = TUNING.opponentMeld.width
+    const tileH = TUNING.opponentMeld.height
+    const groupGap = TUNING.opponentMeld.groupGap
+    const contentWidth =
+      melds.reduce((sum, m) => sum + m.tiles.length * tileW, 0) +
+      Math.max(0, melds.length - 1) * groupGap
+    return (
+      <RotatedRow side={rotatedSeat} tileHeight={tileH} contentWidth={contentWidth}>
+        {melds.map((m, mi) => (
+          <div key={mi} className="meld-group">
+            {m.tiles.map((t, ti) => (
+              <TileFace key={`${mi}-${ti}`} tile={t} size="small" seat="bottom" kind="hand" />
+            ))}
+          </div>
+        ))}
+      </RotatedRow>
+    )
+  }
+
   // Left/right melds use the same tile face as their discards: side baipai,
   // pre-rotated glyph, and discard face/glyph offsets.
   const side = seat === "left" || seat === "right"
