@@ -150,10 +150,10 @@ export const TUNING = {
     // Horizontal margin around the top seat's compact flower badge so it does
     // not sit flush against the hand/meld row.
     topGap: 8,
-    // Side-seat (left/right) flower badge rotation in degrees counter-clockwise
-    // (negative = CCW). Both sides share the same orientation, anchored at the
+    // Side-seat (left/right) flower badge rotation in degrees clockwise
+    // (positive = CW). Both sides share the same orientation, anchored at the
     // bottom of the seat's vertical hand column.
-    rotateDeg: -90,
+    rotateDeg: 90,
   },
 
   // Mobile bottom-seat hand scale relative to the compact mobile base tile

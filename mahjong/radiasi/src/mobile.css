@@ -485,7 +485,7 @@ textarea {
 /* Compact bottom-style flower badge: one representative tile + optional xN.
    Top keeps it in the tile row; left/right are the last child of the vertical
    hand column, so they sit at the bottom of the seat's track. They rotate
-   90deg counter-clockwise (see the offset rules below). */
+   90deg clockwise (see the offset rules below). */
 .mobile-op-hand.vertical > .mobile-flower-badge {
   margin: var(--flower-side-badge-gap, 2px) 0 0;
 }
@@ -529,7 +529,7 @@ textarea {
         var(--flower-side-left-offset-y, 0px) +
         var(--mobile-left-flower-offset-y, 0px)
     )
-  ) rotate(var(--flower-side-rotate, -90deg));
+  ) rotate(var(--flower-side-rotate, 90deg));
   transform-origin: center;
 }
 
@@ -545,7 +545,7 @@ textarea {
         var(--flower-side-right-offset-y, 0px) +
         var(--mobile-right-flower-offset-y, 0px)
     )
-  ) rotate(var(--flower-side-rotate, -90deg));
+  ) rotate(var(--flower-side-rotate, 90deg));
   transform-origin: center;
 }
 
