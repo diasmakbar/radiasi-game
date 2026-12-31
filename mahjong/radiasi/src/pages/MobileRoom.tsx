@@ -11,7 +11,7 @@ import { PreGameTable, WallSideStacks } from "../components/PreGameTable"
 import HelpModal from "../components/HelpModal"
 import { TileFace, TileBack, ActionButton, MeldRow } from "../components/Tile"
 import { TABLE_VISUAL, cloneTableVisual } from "../lib/tableVisual"
-import { TUNING } from "../tuning"
+import { MOBILE_TUNING } from "../tuningmobile"
 import "../mobile.css"
 
 const SEAT_COLOR = ["#e05a4f", "#3f8fd6", "#e0a93f", "#4fae6a"]
@@ -130,7 +130,7 @@ export default function MobileRoom({ roomId }: { roomId: string }) {
       const avail = Math.max(0, el.clientWidth - 12)
       const vw = window.innerWidth
       const shortLandscape = window.innerHeight <= 560
-      const tileW = (shortLandscape ? 30 : Math.min(40, Math.max(24, vw * 0.048))) * TUNING.mobileHand.scale
+      const tileW = (shortLandscape ? 30 : Math.min(40, Math.max(24, vw * 0.048))) * MOBILE_TUNING.handScale
       // Approximate the extra widths CSS adds between meld groups and rows.
       const natural = bottomTileCount * tileW + Math.max(0, bottomMelds.length - 1) * 8 + 6
       const overflow = natural - avail

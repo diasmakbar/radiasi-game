@@ -1,3 +1,13 @@
+/*
+ * Desktop mahjong table styles.
+ *
+ * Shared visual tokens (tile boxes, glyph scales, face regions, gaps, meld
+ * offsets, wall offsets/labels, action/chi panel sizes, seat label size) live
+ * in src/tuning.ts and are applied as CSS custom properties by applyTuning();
+ * prefer var(--token, fallback) here so the values stay tunable.
+ * Mobile-only overrides live in mobile.css and are driven by tuningmobile.ts.
+ */
+
 :root {
   --bg: #f4efe4;
   --surface: #fffdf7;

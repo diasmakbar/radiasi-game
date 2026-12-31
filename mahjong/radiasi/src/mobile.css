@@ -1,3 +1,8 @@
+/*
+ * Mobile room styles. Visual values live in tuningmobile.ts (MOBILE_TUNING)
+ * and are applied as --m-* / --mobile-* custom properties; the fallbacks keep
+ * this sheet readable and functional if a value is missing.
+ */
 .mobile-page {
   height: 100vh;
   height: 100dvh;
@@ -23,11 +28,11 @@ textarea {
 
 .mobile-card {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 18px;
+  border: var(--m-card-border-width, 1px) solid var(--line);
+  border-radius: var(--m-card-radius, 10px);
+  padding: var(--m-card-padding, 18px);
   width: 100%;
-  max-width: 420px;
+  max-width: var(--m-card-max-width, 420px);
   max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -45,8 +50,8 @@ textarea {
   overscroll-behavior: none;
   display: flex;
   flex-direction: column;
-  background: #1c3a2a url("/tiles/game_bg.png") center / cover no-repeat;
-  color: #f3efe2;
+  background: var(--m-shell-bg, #1c3a2a) var(--m-shell-image, url("/tiles/game_bg.png")) center / cover no-repeat;
+  color: var(--m-text, #f3efe2);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
 }
@@ -66,17 +71,17 @@ textarea {
 
 .mobile-fs-btn {
   position: absolute;
-  top: max(4px, env(safe-area-inset-top));
-  right: max(4px, env(safe-area-inset-right));
+  top: max(var(--m-fs-inset, 4px), env(safe-area-inset-top));
+  right: max(var(--m-fs-inset, 4px), env(safe-area-inset-right));
   z-index: 60;
-  width: 32px;
-  height: 32px;
+  width: var(--m-fs-size, 32px);
+  height: var(--m-fs-size, 32px);
   padding: 0;
-  border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(12, 26, 18, 0.72);
-  color: #f3efe2;
-  font-size: 14px;
+  border-radius: var(--m-fs-radius, 7px);
+  border: var(--m-fs-border-width, 1px) solid var(--m-fs-border, rgba(255, 255, 255, 0.35));
+  background: var(--m-fs-bg, rgba(12, 26, 18, 0.72));
+  color: var(--m-text, #f3efe2);
+  font-size: var(--m-fs-font-size, 14px);
   line-height: 1;
 }
 
@@ -84,11 +89,12 @@ textarea {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 4px;
-  padding: 3px 40px 3px 8px;
-  background: rgba(12, 26, 18, 0.72);
-  font-size: 11px;
-  line-height: 1.15;
+  gap: var(--m-bar-gap, 4px);
+  padding: var(--m-bar-padding-y, 3px) var(--m-bar-padding-right, 40px) var(--m-bar-padding-y, 3px)
+    var(--m-bar-padding-x, 8px);
+  background: var(--m-bar-bg, rgba(12, 26, 18, 0.72));
+  font-size: var(--m-bar-font-size, 11px);
+  line-height: var(--m-bar-line-height, 1.15);
   overflow: visible;
 }
 
@@ -105,22 +111,22 @@ textarea {
 .mobile-wall-status {
   justify-self: center;
   flex: 0 0 auto;
-  font-size: 10px;
-  line-height: 1.1;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: rgba(12, 26, 18, 0.72);
+  font-size: var(--m-wall-status-font-size, 10px);
+  line-height: var(--m-wall-status-line-height, 1.1);
+  padding: var(--m-wall-status-padding-y, 1px) var(--m-wall-status-padding-x, 6px);
+  border-radius: var(--m-wall-status-radius, 5px);
+  background: var(--m-bar-bg, rgba(12, 26, 18, 0.72));
   white-space: nowrap;
 }
 
 .mobile-bar .muted {
-  color: #c9d6c6;
+  color: var(--m-muted, #c9d6c6);
 }
 
 .mobile-bar-actions {
   justify-self: end;
   display: flex;
-  gap: 3px;
+  gap: var(--m-bar-button-gap, 3px);
   flex-wrap: nowrap;
   justify-content: flex-end;
   flex-shrink: 0;
@@ -129,19 +135,19 @@ textarea {
 
 .mobile-bar .btn {
   width: auto;
-  min-height: 30px;
-  height: 30px;
-  padding: 2px 6px;
-  font-size: 11px;
-  line-height: 1.1;
+  min-height: var(--m-bar-button-height, 30px);
+  height: var(--m-bar-button-height, 30px);
+  padding: 0 var(--m-bar-button-padding-x, 6px);
+  font-size: var(--m-bar-button-font-size, 11px);
+  line-height: var(--m-bar-button-line-height, 1.1);
   flex-shrink: 0;
   white-space: nowrap;
-  color: #fff;
+  color: var(--m-on-dark, #ffffff);
 }
 
 .mobile-bar .btn.ghost {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.5);
+  color: var(--m-on-dark, #ffffff);
+  border-color: var(--m-ghost-border, rgba(255, 255, 255, 0.5));
 }
 
 .mobile-table {
@@ -158,8 +164,8 @@ textarea {
     "left center right"
     "left actions right"
     "hand hand hand";
-  gap: 6px;
-  padding: 6px 8px;
+  gap: var(--m-table-gap, 6px);
+  padding: var(--m-table-padding-y, 6px) var(--m-table-padding-x, 8px);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -175,10 +181,10 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--m-opponent-gap, 2px);
   min-width: 0;
   min-height: 0;
-  max-width: 32%;
+  max-width: var(--m-opponent-max-width, 32%);
   overflow: visible;
 }
 
@@ -201,8 +207,8 @@ textarea {
   justify-content: center;
   align-self: stretch;
   height: 100%;
-  max-width: 26%;
-  padding: 0 10px;
+  max-width: var(--m-side-max-width, 26%);
+  padding: 0 var(--m-side-padding-x, 10px);
 }
 
 .mobile-opponent.left {
@@ -221,7 +227,7 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0;
+  gap: var(--m-side-inner-gap, 0);
 }
 
 .mobile-opponent.top .mobile-side-inner {
@@ -245,12 +251,12 @@ textarea {
 .mobile-opponent.top .mobile-op-hand .tile-back {
   flex: 0 1 auto;
   min-width: 0;
-  width: clamp(12px, 2.5vw, 24px);
+  width: var(--m-top-tile-w, clamp(12px, 2.5vw, 24px));
 }
 
 .mobile-opponent.top .mobile-op-hand .tile-back img {
-  width: clamp(12px, 2.5vw, 24px);
-  height: clamp(19px, 3.8vw, 34px);
+  width: var(--m-top-tile-w, clamp(12px, 2.5vw, 24px));
+  height: var(--m-top-tile-h, clamp(19px, 3.8vw, 34px));
 }
 
 .mobile-opponent.top .mobile-flower-badge {
@@ -264,8 +270,8 @@ textarea {
 /* Revealed top hand: scale the small tiles and add an optional extra glyph
    rotation/offset on top of the consistent 180deg tile rotation. */
 .mobile-opponent.top .mobile-op-hand .tile-face {
-  width: calc(clamp(14px, 2.4vw, 20px) * var(--mobile-revealed-top-scale, 1));
-  height: calc(clamp(22px, 3.8vw, 31px) * var(--mobile-revealed-top-scale, 1));
+  width: calc(var(--m-top-revealed-tile-w, clamp(14px, 2.4vw, 20px)) * var(--mobile-revealed-top-scale, 1));
+  height: calc(var(--m-top-revealed-tile-h, clamp(22px, 3.8vw, 31px)) * var(--mobile-revealed-top-scale, 1));
 }
 
 .mobile-opponent.top .mobile-op-hand .tile-face.rot-180 .tile-glyph {
@@ -292,20 +298,20 @@ textarea {
 .mobile-flower-count {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--m-flower-count-gap, 2px);
   flex: 0 0 auto;
-  font-size: 10px;
+  font-size: var(--m-flower-count-font-size, 10px);
   line-height: 1;
   padding: 0;
   border: 0;
   background: transparent;
-  color: #f3efe2;
+  color: var(--m-flower-count-color, #f3efe2);
   white-space: nowrap;
 }
 
 .mobile-flower-count .tile-face.small {
-  width: clamp(12px, 2vw, 18px);
-  height: clamp(18px, 3vw, 26px);
+  width: var(--m-count-tile-w, clamp(12px, 2vw, 18px));
+  height: var(--m-count-tile-h, clamp(18px, 3vw, 26px));
 }
 
 .mobile-op-tiles {
@@ -313,7 +319,7 @@ textarea {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: var(--m-op-tiles-gap, 4px);
   min-width: 0;
   flex: 0 0 auto;
 }
@@ -327,7 +333,7 @@ textarea {
   display: flex;
   flex-wrap: nowrap;
   justify-content: center;
-  gap: 0;
+  gap: var(--m-op-hand-gap, 0);
 }
 
 .mobile-op-hand.vertical {
@@ -357,22 +363,22 @@ textarea {
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--m-seat-vertical-gap, 4px);
   white-space: nowrap;
   max-width: none;
   max-height: none;
   overflow: visible;
   box-sizing: border-box;
-  line-height: 1.2;
-  font-size: 12px;
-  padding: 4px 8px;
-  margin: 6px 0;
+  line-height: var(--m-seat-vertical-line-height, 1.2);
+  font-size: var(--m-seat-vertical-font-size, 12px);
+  padding: var(--m-seat-vertical-padding-y, 4px) var(--m-seat-vertical-padding-x, 8px);
+  margin: var(--m-seat-vertical-margin-y, 6px) 0;
 }
 
 .mobile-seat.vertical-seat .mobile-seat-name,
 .mobile-seat.vertical-seat .mobile-seat-wind,
 .mobile-seat.vertical-seat > .muted {
-  margin: 2px 0;
+  margin: var(--m-seat-vertical-text-margin-y, 2px) 0;
 }
 
 .mobile-seat.vertical-seat .mobile-seat-name,
@@ -394,25 +400,25 @@ textarea {
 }
 
 .mobile-op-hand .tile-back {
-  width: clamp(14px, 2.5vw, 26px);
-  height: clamp(21px, 4vw, 40px);
+  width: var(--m-base-tile-w, clamp(14px, 2.5vw, 26px));
+  height: var(--m-base-tile-h, clamp(21px, 4vw, 40px));
 }
 
 .mobile-op-hand .tile-back img {
-  width: clamp(14px, 2.5vw, 26px);
-  height: clamp(21px, 4vw, 40px);
+  width: var(--m-base-tile-w, clamp(14px, 2.5vw, 26px));
+  height: var(--m-base-tile-h, clamp(21px, 4vw, 40px));
 }
 
 .mobile-op-hand .tile-back.left,
 .mobile-op-hand .tile-back.right {
-  width: clamp(20px, 3.6vw, 32px);
-  height: clamp(12px, 2.2vw, 20px);
+  width: var(--m-side-tile-w, clamp(20px, 3.6vw, 32px));
+  height: var(--m-side-tile-h, clamp(12px, 2.2vw, 20px));
 }
 
 .mobile-op-hand .tile-back.left img,
 .mobile-op-hand .tile-back.right img {
-  width: clamp(20px, 3.6vw, 32px);
-  height: clamp(12px, 2.2vw, 20px);
+  width: var(--m-side-tile-w, clamp(20px, 3.6vw, 32px));
+  height: var(--m-side-tile-h, clamp(12px, 2.2vw, 20px));
   object-fit: fill;
 }
 
@@ -420,14 +426,14 @@ textarea {
    margin around the vertical hand column. */
 .mobile-opponent.left .mobile-op-hand .tile-back,
 .mobile-opponent.left .mobile-op-hand .tile-back img {
-  width: calc(clamp(20px, 3.6vw, 32px) * var(--mobile-left-hand-scale, 1));
-  height: calc(clamp(12px, 2.2vw, 20px) * var(--mobile-left-hand-scale, 1));
+  width: calc(var(--m-side-tile-w, clamp(20px, 3.6vw, 32px)) * var(--mobile-left-hand-scale, 1));
+  height: calc(var(--m-side-tile-h, clamp(12px, 2.2vw, 20px)) * var(--mobile-left-hand-scale, 1));
 }
 
 .mobile-opponent.right .mobile-op-hand .tile-back,
 .mobile-opponent.right .mobile-op-hand .tile-back img {
-  width: calc(clamp(20px, 3.6vw, 32px) * var(--mobile-right-hand-scale, 1));
-  height: calc(clamp(12px, 2.2vw, 20px) * var(--mobile-right-hand-scale, 1));
+  width: calc(var(--m-side-tile-w, clamp(20px, 3.6vw, 32px)) * var(--mobile-right-hand-scale, 1));
+  height: calc(var(--m-side-tile-h, clamp(12px, 2.2vw, 20px)) * var(--mobile-right-hand-scale, 1));
 }
 
 .mobile-opponent.left .mobile-op-hand.vertical {
@@ -439,8 +445,8 @@ textarea {
 }
 
 .mobile-op-tiles .tile-face.small {
-  width: clamp(14px, 2.4vw, 20px);
-  height: clamp(22px, 3.8vw, 31px);
+  width: var(--m-top-revealed-tile-w, clamp(14px, 2.4vw, 20px));
+  height: var(--m-top-revealed-tile-h, clamp(22px, 3.8vw, 31px));
 }
 
 /* Rotated hand model: the frame carries the layout size of the rotated row,
@@ -557,40 +563,40 @@ textarea {
 /* Revealed opponent hands: top stays horizontal; left/right stay vertical
    landscape tiles using the side tile art. */
 .mobile-op-hand.vertical .tile-face.discard.seat-left {
-  width: calc(clamp(22px, 3.6vw, 32px) * var(--mobile-left-hand-scale, 1));
-  height: calc(clamp(14px, 2.1vw, 20px) * var(--mobile-left-hand-scale, 1));
+  width: calc(var(--m-revealed-side-tile-w, clamp(22px, 3.6vw, 32px)) * var(--mobile-left-hand-scale, 1));
+  height: calc(var(--m-revealed-side-tile-h, clamp(14px, 2.1vw, 20px)) * var(--mobile-left-hand-scale, 1));
   flex: 0 0 auto;
 }
 
 .mobile-op-hand.vertical .tile-face.discard.seat-right {
-  width: calc(clamp(22px, 3.6vw, 32px) * var(--mobile-right-hand-scale, 1));
-  height: calc(clamp(14px, 2.1vw, 20px) * var(--mobile-right-hand-scale, 1));
+  width: calc(var(--m-revealed-side-tile-w, clamp(22px, 3.6vw, 32px)) * var(--mobile-right-hand-scale, 1));
+  height: calc(var(--m-revealed-side-tile-h, clamp(14px, 2.1vw, 20px)) * var(--mobile-right-hand-scale, 1));
   flex: 0 0 auto;
 }
 
 .mobile-seats {
   display: flex;
-  gap: 6px;
+  gap: var(--m-seats-row-gap, 6px);
   flex-wrap: wrap;
 }
 
 .mobile-seat {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(12, 26, 18, 0.55);
-  font-size: 11px;
+  gap: var(--m-seat-gap, 4px);
+  padding: var(--m-seat-padding-y, 2px) var(--m-seat-padding-x, 6px);
+  border-radius: var(--m-seat-radius, 6px);
+  background: var(--m-seat-bg, rgba(12, 26, 18, 0.55));
+  font-size: var(--m-seat-font-size, 11px);
 }
 
 .mobile-seat.active {
-  outline: 2px solid #f3efe2;
+  outline: var(--m-seat-outline-width, 2px) solid var(--m-active-outline, #f3efe2);
 }
 
 .mobile-seat-dot {
-  width: 8px;
-  height: 8px;
+  width: var(--m-seat-dot-size, 8px);
+  height: var(--m-seat-dot-size, 8px);
   border-radius: 50%;
   display: inline-block;
 }
@@ -600,8 +606,8 @@ textarea {
 }
 
 .mobile-seat-wind {
-  font-size: 10px;
-  color: #c9d6c6;
+  font-size: var(--m-seat-wind-font-size, 10px);
+  color: var(--m-muted, #c9d6c6);
   white-space: nowrap;
 }
 
@@ -613,7 +619,7 @@ textarea {
   grid-area: 2 / 2 / 4 / 3;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  grid-template-columns: var(--m-center-columns, minmax(0, 1fr) minmax(0, 3fr));
   align-items: stretch;
   justify-items: stretch;
   min-height: 0;
@@ -627,7 +633,7 @@ textarea {
 .mobile-claim-prompt {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: var(--m-claim-z-index, 6);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -636,8 +642,8 @@ textarea {
 }
 
 .mobile-claim-prompt .tile-face.claim {
-  width: clamp(32px, 9vw, 48px);
-  height: clamp(49px, 14vw, 73px);
+  width: var(--m-claim-width, clamp(32px, 9vw, 48px));
+  height: var(--m-claim-height, clamp(49px, 14vw, 73px));
 }
 
 .mobile-center-wall {
@@ -660,7 +666,7 @@ textarea {
 .mobile-inplay-wall .inplay-wall {
   position: absolute;
   inset: 0;
-  transform: scale(0.25);
+  transform: scale(var(--m-wall-scale, 0.25));
   transform-origin: center;
 }
 
@@ -680,7 +686,7 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--m-discard-row-gap, 2px);
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -688,15 +694,15 @@ textarea {
   max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 2px 0;
+  padding: var(--m-discard-padding-y, 2px) 0;
 }
 
 /* Wrapping rows of 15 discards (1-15, 16-30, ...); tiles shrink to the
    column width so a full row never overflows the 75% discard area. */
 .mobile-discard-row {
   display: grid;
-  grid-template-columns: repeat(15, minmax(0, 1fr));
-  gap: 1px;
+  grid-template-columns: repeat(var(--m-discard-per-row, 15), minmax(0, 1fr));
+  gap: var(--m-discard-column-gap, 1px);
   width: 100%;
   max-width: 100%;
   justify-items: stretch;
@@ -711,25 +717,25 @@ textarea {
 }
 
 .mobile-discard .tile-face.discard {
-  /* 0.75× the previous discard tile size, keeping the 24/38 aspect. */
-  width: calc(min(24px, 100%) * 0.75);
+  /* Configurable scale of the base discard tile, keeping the aspect ratio. */
+  width: calc(min(var(--m-discard-base-w, 24px), 100%) * var(--m-discard-scale, 0.75));
   height: auto;
-  aspect-ratio: 24 / 38;
-  max-width: calc(24px * 0.75);
+  aspect-ratio: var(--m-discard-aspect-w, 24) / var(--m-discard-aspect-h, 38);
+  max-width: calc(var(--m-discard-base-w, 24px) * var(--m-discard-scale, 0.75));
 }
 
 .mobile-discard-badge {
   position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 12px;
-  height: 12px;
+  top: calc(var(--m-discard-badge-offset, 2px) * -1);
+  right: calc(var(--m-discard-badge-offset, 2px) * -1);
+  width: var(--m-discard-badge-size, 12px);
+  height: var(--m-discard-badge-size, 12px);
   border-radius: 50%;
-  font-size: 8px;
-  line-height: 12px;
+  font-size: var(--m-discard-badge-font-size, 8px);
+  line-height: var(--m-discard-badge-line-height, 12px);
   text-align: center;
-  color: #fff;
-  font-weight: 700;
+  color: var(--m-on-dark, #ffffff);
+  font-weight: var(--m-discard-badge-weight, 700);
   pointer-events: none;
 }
 
@@ -741,20 +747,20 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 48px;
-  padding: 4px 4px 4px;
+  gap: var(--m-actions-gap, 6px);
+  min-height: var(--m-actions-min-height, 48px);
+  padding: var(--m-actions-padding, 4px);
   flex-wrap: wrap;
   width: 100%;
   max-width: 100%;
   overflow: visible;
   position: relative;
-  z-index: 5;
+  z-index: var(--m-actions-z-index, 5);
 }
 
 .mobile-actions.is-ready {
-  min-height: 0;
-  padding: 2px 0;
+  min-height: var(--m-ready-min-height, 0);
+  padding: var(--m-ready-padding-y, 2px) 0;
 }
 
 .mobile-actions > * {
@@ -766,7 +772,7 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--m-ready-gap, 6px);
   flex-wrap: wrap;
 }
 
@@ -774,22 +780,22 @@ textarea {
    otherwise override min-height/height/padding on these buttons). */
 .mobile-actions .mobile-ready-row .btn {
   width: auto;
-  min-height: 25px;
-  height: 25px;
-  padding: 3px 8px;
-  font-size: 11px;
-  color: #fff;
+  min-height: var(--m-ready-button-height, 25px);
+  height: var(--m-ready-button-height, 25px);
+  padding: var(--m-ready-button-padding-y, 3px) var(--m-ready-button-padding-x, 8px);
+  font-size: var(--m-ready-button-font-size, 11px);
+  color: var(--m-on-dark, #ffffff);
   line-height: 1;
 }
 
 .mobile-actions .mobile-ready-row .btn.ghost {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.5);
+  color: var(--m-on-dark, #ffffff);
+  border-color: var(--m-ghost-border, rgba(255, 255, 255, 0.5));
 }
 
 .mobile-actions .action-btn {
-  width: clamp(52px, 10vw, 68px);
-  height: clamp(12px, 2vw, 14px);
+  width: var(--m-action-w, clamp(52px, 10vw, 68px));
+  height: var(--m-action-h, clamp(12px, 2vw, 14px));
   flex: 0 0 auto;
 }
 
@@ -797,19 +803,19 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--m-pregame-gap, 6px);
 }
 
 .mobile-shell .pregame-center-text .ready-btn {
   width: auto;
-  min-height: 44px;
-  padding: 8px 18px;
+  min-height: var(--m-pregame-ready-min-height, 44px);
+  padding: var(--m-pregame-ready-padding-y, 8px) var(--m-pregame-ready-padding-x, 18px);
 }
 
 .mobile-actions .btn {
   width: auto;
-  min-height: 44px;
-  padding: 8px 14px;
+  min-height: var(--m-action-btn-min-height, 44px);
+  padding: var(--m-action-btn-padding-y, 8px) var(--m-action-btn-padding-x, 14px);
 }
 
 .mobile-actions .chi-panel {
@@ -823,15 +829,15 @@ textarea {
 }
 
 .mobile-actions .chi-option {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: var(--m-chi-option, 44px);
+  min-height: var(--m-chi-option, 44px);
 }
 
 .chi-panel-actions {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 6px;
+  gap: var(--m-chi-panel-gap, 6px);
   flex: 0 0 auto;
 }
 
@@ -851,7 +857,7 @@ textarea {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 6px;
+  gap: var(--m-hand-row-gap, 6px);
   flex-wrap: nowrap;
   min-width: 0;
   max-width: 100%;
@@ -872,7 +878,7 @@ textarea {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 6px;
+  gap: var(--m-hand-row-gap, 6px);
   flex-wrap: nowrap;
 }
 
@@ -890,12 +896,12 @@ textarea {
 
 .mobile-hand .tile-face.hand {
   width: min(
-    calc(clamp(24px, 4.8vw, 40px) * var(--mobile-hand-scale, 1.5)),
-    var(--mobile-hand-max-w, 60px)
+    calc(var(--m-hand-tile-w, clamp(24px, 4.8vw, 40px)) * var(--mobile-hand-scale, 1.5)),
+    var(--m-hand-max-w, 60px)
   );
   height: min(
-    calc(clamp(38px, 7.4vw, 62px) * var(--mobile-hand-scale, 1.5)),
-    calc(var(--mobile-hand-max-w, 60px) * 1.5833)
+    calc(var(--m-hand-tile-h, clamp(38px, 7.4vw, 62px)) * var(--mobile-hand-scale, 1.5)),
+    calc(var(--m-hand-max-w, 60px) * 1.5833)
   );
   /* Overlap scaled tiles when the row would exceed the available width, so the
      hand stays inside the safe area; 0 when there is room. */
@@ -909,16 +915,15 @@ textarea {
 }
 
 .mobile-hand .tile-face.small {
-  width: clamp(18px, 3.4vw, 26px);
-  height: clamp(28px, 5.2vw, 40px);
+  width: var(--m-small-tile-w, clamp(18px, 3.4vw, 26px));
+  height: var(--m-small-tile-h, clamp(28px, 5.2vw, 40px));
 }
-
 
 .mobile-hint {
   text-align: center;
   margin: 0;
-  font-size: 11px;
-  color: #c9d6c6;
+  font-size: var(--m-hint-font-size, 11px);
+  color: var(--m-muted, #c9d6c6);
 }
 
 .mobile-portrait-gate {
@@ -929,32 +934,32 @@ textarea {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: 24px;
-  background: #1c3a2a;
-  color: #f3efe2;
+  gap: var(--m-gate-gap, 10px);
+  padding: var(--m-gate-padding, 24px);
+  background: var(--m-shell-bg, #1c3a2a);
+  color: var(--m-text, #f3efe2);
   text-align: center;
 }
 
 .mobile-portrait-gate h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--m-gate-title-font-size, 20px);
 }
 
 .mobile-portrait-gate p {
   margin: 0;
-  color: #c9d6c6;
-  font-size: 13px;
+  color: var(--m-muted, #c9d6c6);
+  font-size: var(--m-gate-body-font-size, 13px);
 }
 
 /* Results modal: every seat's melds, hand and flowers are revealed. */
 .result-hands {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-height: 40vh;
-  margin-top: 10px;
-  padding-top: 10px;
+  gap: var(--m-result-modal-gap, 10px);
+  max-height: var(--m-result-modal-max-height-vh, 40vh);
+  margin-top: var(--m-result-modal-margin-top, 10px);
+  padding-top: var(--m-result-modal-padding-top, 10px);
   border-top: 1px solid var(--line);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -963,11 +968,11 @@ textarea {
 .result-hand-player {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--m-result-player-gap, 4px);
 }
 
 .result-hand-title {
-  font-size: 14px;
+  font-size: var(--m-result-title-font-size, 14px);
   font-weight: 700;
 }
 
@@ -976,51 +981,52 @@ textarea {
 }
 
 .result-hand-player .tile-face.small {
-  width: 22px;
-  height: 34px;
+  width: var(--m-result-tile-w, 22px);
+  height: var(--m-result-tile-h, 34px);
   flex: 0 0 auto;
 }
 
 /* Short landscape screens: keep the lobby form inside the viewport. The
-   controls stay 16px so focusing them never triggers iOS zoom. */
+   controls stay 16px so focusing them never triggers iOS zoom. Media queries
+   cannot read custom properties, so the threshold stays a literal. */
 @media (max-height: 560px) {
   .mobile-card {
-    padding: 12px;
+    padding: var(--m-short-card-padding, 12px);
   }
 
   .mobile-card .title {
-    font-size: 20px;
+    font-size: var(--m-short-title-font-size, 20px);
   }
 
   .mobile-card .subtitle {
-    margin-bottom: 10px;
-    font-size: 12px;
+    margin-bottom: var(--m-short-subtitle-margin-bottom, 10px);
+    font-size: var(--m-short-subtitle-font-size, 12px);
   }
 
   .mobile-card .field {
-    margin-bottom: 8px;
-    padding: 8px 10px;
+    margin-bottom: var(--m-short-field-margin-bottom, 8px);
+    padding: var(--m-short-field-padding-y, 8px) var(--m-short-field-padding-x, 10px);
   }
 
   .mobile-card .btn {
-    padding: 8px 12px;
+    padding: var(--m-short-button-padding-y, 8px) var(--m-short-button-padding-x, 12px);
   }
 
   .mobile-card .divider {
-    margin: 10px 0;
+    margin: var(--m-short-divider-margin, 10px) 0;
   }
 
   .mobile-hand .tile-face.hand {
-    width: 45px;
-    height: 69px;
+    width: var(--m-short-hand-w, 45px);
+    height: var(--m-short-hand-h, 69px);
   }
 
   .mobile-actions .action-btn {
-    width: 48px;
-    height: 44px;
+    width: var(--m-short-action-w, 48px);
+    height: var(--m-short-action-h, 44px);
   }
 
   .mobile-seat {
-    font-size: 10px;
+    font-size: var(--m-short-seat-font-size, 10px);
   }
 }

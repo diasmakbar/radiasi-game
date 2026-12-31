@@ -1,6 +1,10 @@
 // Visual tuning for the mahjong table. Edit the numbers here, reload, done.
 // Every value is applied as a CSS custom property on :root, so styles.css picks it up.
 
+// Shared/desktop visual tuning. Mobile-only knobs live in ./tuningmobile
+// (MOBILE_TUNING) so the two surfaces stay independent. Every value is applied
+// as a CSS custom property on :root; styles.css and mobile.css consume it.
+
 export const TUNING = {
   // Tile box sizes (px)
   tile: {
@@ -156,55 +160,8 @@ export const TUNING = {
     rotateDeg: 90,
   },
 
-  // Mobile bottom-seat hand scale relative to the compact mobile base tile
-  // size (width/height are multiplied by this factor, then capped to fit the
-  // available horizontal width by overlapping tiles when needed).
-  mobileHand: {
-    scale: 1.5,
-  },
-
-  // Mobile side-seat (left/right opponent) layout knobs.
-  // handSize: multiplier on the current side-hand tile size (1 = current size).
-  // handMargin: margin applied around that seat's vertical hand column (px).
-  // handLabelGap: gap between the hand/meld cluster and the seat label (px).
-  // flowerOffsetX/Y: extra nudge for that seat's compact flower badge (px).
-  // top.flowerOffsetX/Y nudge the top seat's badge; top has no hand knobs.
-  mobileSeatLayout: {
-    top: {
-      flowerOffsetX: 20,
-      flowerOffsetY: 0,
-    },
-    left: {
-      handSize: 1.25,
-      handMargin: 0,
-      handLabelGap: 5,
-      flowerOffsetX: 0,
-      flowerOffsetY: 0,
-    },
-    right: {
-      handSize: 1.25,
-      handMargin: 0,
-      handLabelGap: 5,
-      flowerOffsetX: 0,
-      flowerOffsetY: 0,
-    },
-  },
-
-  // Revealed top-seat hand at end of round: tile scale plus an extra glyph
-  // rotation/offset applied on top of the consistent 180deg tile rotation.
-  mobileRevealedTop: {
-    tileScale: 1,
-    glyphRotationDeg: 0,
-    glyphOffsetX: 0,
-    glyphOffsetY: -8,
-  },
-
-  // Side-player hand track tile gaps (px): active gameplay vs revealed
-  // end-of-round hands.
-  mobileSideSeats: {
-    tileGap: 0,
-    revealedTileGap: 0,
-  },
+  // Mobile-only knobs (bottom-hand scale, side-seat layout, revealed top,
+// side tile gaps) live in ./tuningmobile (MOBILE_TUNING).
 
   // Pull left/right discard columns toward their hand (px). Negative = closer.
   discardEdgeGap: {
@@ -371,26 +328,6 @@ export function applyTuning() {
   root.setProperty("--flower-side-badge-font-size", px(t.flowerSide.badgeFontSize))
   root.setProperty("--flower-side-top-gap", px(t.flowerSide.topGap))
   root.setProperty("--flower-side-rotate", `${t.flowerSide.rotateDeg}deg`)
-  root.setProperty("--mobile-hand-scale", `${t.mobileHand.scale}`)
-
-  const mobileSeats = t.mobileSeatLayout
-  root.setProperty("--mobile-top-flower-offset-x", px(mobileSeats.top.flowerOffsetX))
-  root.setProperty("--mobile-top-flower-offset-y", px(mobileSeats.top.flowerOffsetY))
-  for (const side of ["left", "right"] as const) {
-    const seat = mobileSeats[side]
-    root.setProperty(`--mobile-${side}-hand-scale`, String(seat.handSize))
-    root.setProperty(`--mobile-${side}-hand-margin`, px(seat.handMargin))
-    root.setProperty(`--mobile-${side}-hand-label-gap`, px(seat.handLabelGap))
-    root.setProperty(`--mobile-${side}-flower-offset-x`, px(seat.flowerOffsetX))
-    root.setProperty(`--mobile-${side}-flower-offset-y`, px(seat.flowerOffsetY))
-  }
-
-  root.setProperty("--mobile-revealed-top-scale", String(t.mobileRevealedTop.tileScale))
-  root.setProperty("--mobile-revealed-top-glyph-rotate", `${t.mobileRevealedTop.glyphRotationDeg}deg`)
-  root.setProperty("--mobile-revealed-top-glyph-x", px(t.mobileRevealedTop.glyphOffsetX))
-  root.setProperty("--mobile-revealed-top-glyph-y", px(t.mobileRevealedTop.glyphOffsetY))
-  root.setProperty("--mobile-side-tile-gap", px(t.mobileSideSeats.tileGap))
-  root.setProperty("--mobile-side-revealed-tile-gap", px(t.mobileSideSeats.revealedTileGap))
 
   root.setProperty("--action-btn-w", px(t.actionButton.width))
   root.setProperty("--action-btn-h", px(t.actionButton.height))
